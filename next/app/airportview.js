@@ -62,6 +62,8 @@ export class AirportView {
     return true;
   }
 
+  shareUrl() { return `${location.origin}${airportPath(this.base, this.model.ident)}`; }
+
   exit() {
     if (!this.active) return;
     this._hide();
@@ -112,6 +114,7 @@ export class AirportView {
     }
     const action = e.target.closest('[data-ap]')?.dataset.ap;
     if (action === 'exit') this.exit();
-    else if (action === 'share') this.timelineApp.copyShareLink();
+    // The panel's own link is the airport page; the timeline's Share button keeps the map permalink.
+    else if (action === 'share') this.timelineApp.copyShareLink(this.shareUrl());
   }
 }

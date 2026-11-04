@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import worker from '../src/index.js';
 import { restoreFacilities } from '../src/facilities.js';
+import { SHELL_VERSION } from '../src/shell.js';
 import FACILITIES from '../src/facilities.json' with { type: 'json' };
 import { keyCandidates, routeOldPath } from '../src/routes.js';
 
@@ -110,6 +111,8 @@ test('GET, HEAD and cache validators distinguish each selected city and pre-fix 
   assert.equal(hit.res.headers.get('x-cache'), 'HIT');
   assert.equal(hit.text, first.text);
   const etag = first.res.headers.get('etag');
+  // The shell's own fingerprint is part of the validator: a shell change is never answered 304.
+  assert.match(etag, new RegExp(`-shell-${SHELL_VERSION}-`));
   assert.equal((await request(url, { headers: { 'if-none-match': etag } })).res.status, 304);
   const head = await request(url, { method: 'HEAD' });
   assert.equal(head.text, '');

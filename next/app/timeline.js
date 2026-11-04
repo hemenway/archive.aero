@@ -275,8 +275,7 @@ export class TimelineApp {
     return url;
   }
 
-  async copyShareLink() {
-    const url = this.updateShareUrl();
+  async copyShareLink(url = this.updateShareUrl()) {
     try {
       await navigator.clipboard.writeText(url);
       Utils.toast('Link copied');

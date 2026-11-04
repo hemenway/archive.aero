@@ -47,6 +47,14 @@ cancellation. The atchistory.org registration and published aliases are permanen
       Archive-side consumers of the offline metadata can proceed through
       [09](09_growth_and_revenue.md) / [16](16_jev_typesafe.md).
 
+- [ ] **Deploy the 2026-11-04 integration pass** (main-site cross-links). Order: Pages
+      first (`contribute.html` and `sources.html` gain their `#atc` sections), then
+      `worker-atc` (the shell gains Contribute and the collection description; its ETag and
+      edge cache key now carry `SHELL_VERSION`, so shell edits need no manual version bump).
+      The landing page's `/contribute#atc` and `/sources#atc` links live in
+      `worker-atc/static/index.html` and reach R2 only with the next flatten/sync; that
+      one object can be synced on its own, independent of the September 14 rewrite decision.
+
 **Already implemented:** the shared shell was enabled September 14. Commit `5843587`
 records the facility browser restored and deployed: 46 states/regions, 303 locations,
 993 entries, using `worker-atc/src/facilities.{js,json}` and

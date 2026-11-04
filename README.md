@@ -20,6 +20,17 @@
 
 ## Site publication
 
+Since the 2026-10-12 apex cutover, **`archive.aero/` is the `next/` viewer**, served by
+the `archive-aero-site` Cloudflare Worker from a `node next/build.mjs --base / --outdir
+next/site/dist` build and deployed by hand with `npm --prefix next run deploy:site`
+(see [`next/HOSTING.md`](next/HOSTING.md) and `worklists/18_apex_cutover.md`).
+That Worker falls through to GitHub Pages for every path its assets do not hold:
+`/about`, `/contribute`, `/sources`, the root sitemap index and the older `/assets/`.
+`/atc/*` is the separate `worker-atc` Worker. A merge to `main` therefore updates the
+Pages-hosted pages but not the viewer at `/`. The Leaflet viewer described below
+(`index.html` + `src/`) is still the source the `next/` shell's page and stylesheet
+are derived from, and remains the Pages rollback copy.
+
 GitHub Pages uses the `Deploy site to GitHub Pages` Actions workflow. It publishes
 only `_site/`, staged by `python3 scripts/build_pages.py` from `site-files.json`
 and committed, fingerprinted `assets/{boot,viewer,csv}.*.js` modules. Old module

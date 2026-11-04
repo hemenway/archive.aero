@@ -2,7 +2,7 @@
 // Run: cd worker-atc && npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { injectShell, shellBody, shellHead } from "../src/shell.js";
+import { SHELL_VERSION, injectShell, shellBody, shellHead } from "../src/shell.js";
 
 const enc = new TextEncoder();
 const latin1 = (b) => new TextDecoder("latin1").decode(b);
@@ -46,4 +46,11 @@ test("pages without <body> (feeds, stubs) are left alone", () => {
 test("no </head>: both parts go in at the body tag", () => {
   const out = latin1(injectShell(enc.encode("<body bgcolor=\"#fff\"><table>"), {}));
   assert.match(out, /^<body bgcolor="#fff"><!--aa-shell--><link .*<\/style><!--\/aa-shell--><!--aa-shell--><div id="aa-shell">/s);
+});
+
+test("shell links back into the rest of archive.aero, and versions its own markup", () => {
+  const body = shellBody();
+  assert.ok(body.includes('href="https://archive.aero/contribute#atc"'), "Contribute points at the ATC section");
+  assert.ok(body.includes('href="https://archive.aero/about"'));
+  assert.match(SHELL_VERSION, /^[0-9a-z]+$/);
 });

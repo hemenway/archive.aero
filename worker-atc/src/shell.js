@@ -51,7 +51,18 @@ export const SHELL_CSS = `#aa-shell{display:flex;align-items:center;justify-cont
 @media (min-width:768px){#aa-shell .aa-coll{display:flex}#aa-shell .aa-pill{display:none}}
 @media (min-width:1100px){#aa-shell .aa-coll-label,#aa-shell .aa-c-desc{display:block}}
 @media (max-width:640px){#aa-shell{height:52px;padding:0 12px;gap:8px}#aa-shell .aa-brand{font-size:17px}#aa-shell .aa-right{gap:6px}#aa-shell .aa-btn,#aa-shell .aa-cta{font-size:11px;padding:6px 9px}#aa-shell .aa-btn svg{display:none}}
+@media (max-width:480px){#aa-shell .aa-contrib{display:none}}
 @media (min-width:55.063em){body.wp-child-theme-escapade #aa-shell{margin-left:-250px}body.wp-child-theme-escapade .side-masthead{top:56px !important}}`;
+
+// A short fingerprint of the markup this module splices in. The worker folds it
+// into the rendered pages' ETag (and edge cache key), so a change to the shell
+// can never be answered with a 304 for a page carrying the old one. FNV-1a over
+// the ASCII markup: synchronous, no crypto.subtle at module load.
+function fingerprint(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(36);
+}
 
 // The <head> part: Barlow for the wordmark (already what the landing, error
 // pages and main site load) and the shell's own rules.
@@ -78,17 +89,21 @@ export function shellBody({ atcHome = "/atc/" } = {}) {
     `<span class="aa-c-name">Sectional Charts</span>` +
     `<span class="aa-c-desc">U.S. aeronautical charts, 1930 to today</span></a>` +
     `<a class="aa-c" href="${atcHome}" aria-current="page">` +
-    `<span class="aa-c-name">ATC History</span></a>` +
+    `<span class="aa-c-name">ATC History</span>` +
+    `<span class="aa-c-desc">Flight Service Station history and records</span></a>` +
     `</nav></div>` +
     `<div class="aa-right">` +
     `<a class="aa-btn aa-pill" href="${MAIN}/" title="Sectional Charts: the historical chart viewer">` +
     `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/>` +
     `<polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>Charts</a>` +
     `<a class="aa-btn" href="${MAIN}/about" title="About this archive &amp; how it works">About</a>` +
+    `<a class="aa-btn aa-contrib" href="${MAIN}/contribute#atc" title="Send in Flight Service and ATC photos or documents">Contribute</a>` +
     `<a class="aa-cta" href="https://buymeacoffee.com/ryanhemenway" target="_blank" rel="noopener" title="Support this project">Support</a>` +
     `</div></div>${CLOSE}`
   );
 }
+
+export const SHELL_VERSION = fingerprint(shellHead() + shellBody() + shellBody({ atcHome: "/" }));
 
 const BODY_TAG = /<body\b[^>]*>/i;
 const HEAD_END = /<\/head\s*>/i;

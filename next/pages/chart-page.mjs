@@ -109,15 +109,15 @@ export function panelHtml(model, { base = '/', site = '' } = {}) {
   const href = c => escapeHtml(chartPath(base, model.slug, c.d));
   const label = c => `${shortMonthYear(c.d)}${editionLabel(c.ed, true) ? ` · ${editionLabel(c.ed, true)}` : ''}`;
   const nav = [
-    model.prev ? `<a class="cv-prev" rel="prev" href="${href(model.prev)}" data-cv-date="${model.prev.d}">&larr; ${escapeHtml(label(model.prev))}</a>` : '<span class="cv-prev cv-end">Earliest held</span>',
+    model.prev ? `<a class="cv-prev" rel="prev" href="${href(model.prev)}" data-cv-date="${escapeHtml(model.prev.d)}">&larr; ${escapeHtml(label(model.prev))}</a>` : '<span class="cv-prev cv-end">Earliest held</span>',
     `<span class="cv-pos">${model.index + 1} of ${model.total}</span>`,
-    model.next ? `<a class="cv-next" rel="next" href="${href(model.next)}" data-cv-date="${model.next.d}">${escapeHtml(label(model.next))} &rarr;</a>` : '<span class="cv-next cv-end">Latest held</span>'
+    model.next ? `<a class="cv-next" rel="next" href="${href(model.next)}" data-cv-date="${escapeHtml(model.next.d)}">${escapeHtml(label(model.next))} &rarr;</a>` : '<span class="cv-next cv-end">Latest held</span>'
   ].join('');
   const list = [];
   for (let j = model.total - 1; j >= 0; j--) {
     const c = model.all[j];
     if (j === model.index) list.push(`<li aria-current="page"><span>${escapeHtml(label(c))}</span></li>`);
-    else if (c.pm) list.push(`<li><a href="${href(c)}" data-cv-date="${c.d}">${escapeHtml(label(c))}</a></li>`);
+    else if (c.pm) list.push(`<li><a href="${href(c)}" data-cv-date="${escapeHtml(c.d)}">${escapeHtml(label(c))}</a></li>`);
     else list.push(`<li><span class="pin-unavailable">${escapeHtml(label(c))} · not yet tiled</span></li>`);
   }
   return `<div class="cv-head"><span class="cv-kicker">Chart view</span><button class="pin-close" type="button" data-cv="exit" aria-label="Close chart view">&times;</button></div>`

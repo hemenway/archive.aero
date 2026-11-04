@@ -75,14 +75,14 @@ export function panelHtml(model, { base = '/', site = '' } = {}) {
   const latestDecade = model.decades.length ? model.decades[model.decades.length - 1].decade : null;
   const decades = model.decades.map(g => {
     const items = model.charts.filter(c => Math.floor(+c.d.slice(0, 4) / 10) * 10 === g.decade).map(c => c.tiled && c.slug
-      ? `<li><a href="${escapeHtml(chartPath(base, c.slug, c.d))}" data-ap-chart="${escapeHtml(c.slug)}/${c.d}">${escapeHtml(label(c))}</a></li>`
+      ? `<li><a href="${escapeHtml(chartPath(base, c.slug, c.d))}" data-ap-chart="${escapeHtml(`${c.slug}/${c.d}`)}">${escapeHtml(label(c))}</a></li>`
       : `<li><span class="pin-unavailable">${escapeHtml(label(c))} · not yet tiled</span></li>`).join('');
-    return `<li><details class="ap-decade"${g.decade === latestDecade ? ' open' : ''}><summary>${g.decade}s <span class="cv-pos">${g.editions} edition${g.editions === 1 ? '' : 's'}</span></summary><ul class="cv-list">${items}</ul></details></li>`;
+    return `<li><details class="ap-decade"${g.decade === latestDecade ? ' open' : ''}><summary>${escapeHtml(g.decade)}s <span class="cv-pos">${escapeHtml(g.editions)} edition${g.editions === 1 ? '' : 's'}</span></summary><ul class="cv-list">${items}</ul></details></li>`;
   }).join('');
   return `<div class="cv-head"><span class="cv-kicker">Airport</span><button class="pin-close" type="button" data-ap="exit" aria-label="Close airport panel">&times;</button></div>`
     + `<h1 class="cv-title">${escapeHtml(model.name)}</h1>`
     + `<p class="cv-meta"><span class="chart-badge sectional">${escapeHtml(model.icao)}</span>${model.iata ? ` <span>${escapeHtml(model.iata)}</span>` : ''}${model.place ? ` <span>${escapeHtml(model.place)}</span>` : ''}</p>`
-    + `<p class="cv-dates">${model.editions} chart edition${model.editions === 1 ? '' : 's'}, ${escapeHtml(monthYear(model.first))} – ${escapeHtml(monthYear(model.last))}</p>`
+    + `<p class="cv-dates">${escapeHtml(model.editions)} chart edition${model.editions === 1 ? '' : 's'}, ${escapeHtml(monthYear(model.first))} – ${escapeHtml(monthYear(model.last))}</p>`
     + `<div class="cv-actions"><button type="button" class="solo-exit" data-ap="exit">Show all charts</button><button type="button" class="pin-view-alone" data-ap="share">Copy link</button></div>`
     + `<nav class="ap-decades" aria-label="Chart editions covering ${escapeHtml(model.name)}, by decade"><ol class="ap-list">${decades}</ol></nav>`
     + `<a href="${escapeHtml(site)}/sources" class="pin-sources-link">Sources &amp; Attribution</a>`;

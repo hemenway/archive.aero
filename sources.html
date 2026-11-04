@@ -6,13 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sources & Attribution — archive.aero</title>
   <meta name="description"
-    content="Data sources, attribution, and licensing for archive.aero — historical FAA aeronautical charts sourced from the U.S. National Archives." />
+    content="Data sources, attribution, and licensing for archive.aero — historical FAA aeronautical charts from the U.S. National Archives and the preserved atchistory.org ATC History collection." />
   <link rel="canonical" href="https://archive.aero/sources" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="archive.aero" />
   <meta property="og:title" content="Sources &amp; Attribution — archive.aero" />
   <meta property="og:description"
-    content="Data sources, attribution, and licensing for archive.aero — historical FAA aeronautical charts sourced from the U.S. National Archives." />
+    content="Data sources, attribution, and licensing for archive.aero — historical FAA aeronautical charts from the U.S. National Archives and the preserved atchistory.org ATC History collection." />
   <meta property="og:url" content="https://archive.aero/sources" />
   <meta property="og:image" content="https://archive.aero/social-card.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -366,6 +366,7 @@
       </a>
       <a href="/atc/" class="collection">
         <span class="collection-name">ATC History</span>
+        <span class="collection-desc">Flight Service Station history and records</span>
       </a>
     </nav>
     <nav class="site-nav-links" aria-label="Site">
@@ -381,7 +382,7 @@
   <main class="wrap" id="main-content" tabindex="-1">
     <header>
       <h1>Sources &amp; Attribution</h1>
-      <p class="tagline">Where the charts and map data on archive.aero come from.</p>
+      <p class="tagline">Where the charts, map data, and ATC History collection on archive.aero come from.</p>
     </header>
 
     <section class="warn">
@@ -458,7 +459,7 @@
           <strong>United States</strong> &mdash; the FAA's
           <a href="https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/" target="_blank" rel="noopener">National Airspace System Resources (NASR)</a>
           28-day subscription files, a U.S. Government work in the public domain. Class B, C, D
-          and E, every cycle since March 2020.
+          and E, every cycle since October 2017 apart from two 28-day gaps in 2018 and early 2019.
         </li>
         <li>
           <strong>France</strong> &mdash; the
@@ -486,12 +487,40 @@
       </p>
     </section>
 
+    <section id="atc">
+      <h2>Air Traffic Control History collection</h2>
+      <p>
+        The <a href="/atc/">ATC History collection</a> is the atchistory.org archive, preserved
+        here as it stood in August 2026. Over more than twenty years its editors and readers
+        gathered the photographs, class pictures, life stories, airway maps, and scanned
+        documents it holds, much of it sent in by people who worked in Flight Service and
+        air traffic control and by their families.
+      </p>
+      <p>
+        Scanned FAA and predecessor-agency publications in the collection, such as
+        <em>FAA World</em>, training booklets, and directories, are U.S. Government works.
+        Photographs, personal recollections, and other contributed material remain the work
+        of the people who made them, and credits are kept as they appeared on the original
+        pages. Every old atchistory.org address redirects to its preserved page here.
+      </p>
+      <p class="muted">
+        If you hold the rights to an item and want a credit corrected or the item removed, email
+        <a href="mailto:ryan@archive.aero?subject=ATC%20History%20collection">ryan@archive.aero</a>.
+      </p>
+    </section>
+
     <section>
       <h2>Software &amp; libraries</h2>
       <ul>
-        <li><a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a> — interactive map rendering (BSD-2-Clause).</li>
         <li><a href="https://github.com/protomaps/PMTiles" target="_blank" rel="noopener">PMTiles</a> — single-file tile archives (BSD-3-Clause).</li>
-        <li><a href="https://www.papaparse.com/" target="_blank" rel="noopener">PapaParse</a> — CSV parsing (MIT).</li>
+        <li><a href="https://github.com/protomaps/protomaps-leaflet" target="_blank" rel="noopener">protomaps-leaflet</a> and
+          <a href="https://github.com/protomaps/basemaps" target="_blank" rel="noopener">Protomaps basemaps</a> — basemap painting rules and style (BSD-3-Clause).</li>
+        <li><a href="https://github.com/mapbox/vector-tile-js" target="_blank" rel="noopener">vector-tile</a>,
+          <a href="https://github.com/mapbox/point-geometry" target="_blank" rel="noopener">point-geometry</a> and
+          <a href="https://github.com/mapbox/pbf" target="_blank" rel="noopener">pbf</a> — vector tile decoding (BSD-3-Clause, ISC).</li>
+        <li><a href="https://github.com/jpt/barlow" target="_blank" rel="noopener">Barlow</a> — the display typeface, self-hosted (SIL Open Font License 1.1).</li>
+        <li><a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a> (BSD-2-Clause) and
+          <a href="https://www.papaparse.com/" target="_blank" rel="noopener">PapaParse</a> (MIT) — the earlier viewer, kept as the fallback copy.</li>
         <li><a href="https://plausible.io/" target="_blank" rel="noopener">Plausible Analytics</a> — privacy-friendly, cookie-free analytics.</li>
       </ul>
       <p class="muted">
@@ -508,8 +537,8 @@
     </section>
 
     <footer>
-      <a href="/">archive.aero</a> · <a href="/contribute">Missing Charts</a> ·
-      Historical Aviation Charts
+      <a href="/">archive.aero</a> · <a href="/atc/">ATC History</a> ·
+      <a href="/contribute">Missing Charts</a> · Historical Aviation Charts
     </footer>
   </main>
 </body>

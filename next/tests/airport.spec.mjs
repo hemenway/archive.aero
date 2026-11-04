@@ -15,6 +15,9 @@ test('an airport address boots centred on the airport with its editions; links, 
   // Centred on the airport at the airport zoom (no server-rendered aside on the dev server: the record fits the view).
   await page.locator('#shareBtn').click(); const shared = new URL(await page.evaluate(() => window.__copied));
   expect(Math.abs(+shared.searchParams.get('lat') - 32.8471)).toBeLessThan(0.01); expect(+shared.searchParams.get('zoom')).toBe(10);
+  // The panel's own Copy link is the airport page itself.
+  await panel.getByRole('button', { name: 'Copy link' }).click();
+  await expect.poll(() => page.evaluate(() => new URL(window.__copied).pathname)).toBe(PAGE);
   // The newest decade is open and lists the untiled edition without a link.
   await expect(panel.locator('.ap-decade[open] summary')).toContainText('1970s');
   await expect(panel.locator('.ap-decade[open] .pin-unavailable')).toContainText('not yet tiled');
@@ -41,4 +44,14 @@ test('a timeline step leaves the airport page; an unknown airport is a toast', a
   await ready(page, '/next/airports/kxyz');
   await expect(page.locator('#chartView')).toBeHidden();
   await expect(page.locator('#toast')).toContainText('not in the archive');
+});
+
+test('Escape inside the airport panel closes it', async ({ page }) => {
+  await ready(page, PAGE);
+  const panel = page.locator('#chartView');
+  await expect(panel).toBeVisible();
+  await panel.getByRole('button', { name: 'Copy link' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(url => url.pathname === '/next/' && url.searchParams.has('date'));
 });

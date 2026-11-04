@@ -25,6 +25,8 @@ async function loadConfig(env, origin, base) {
   let configs = configsByAssets.get(env.ASSETS);
   if (!configs) configsByAssets.set(env.ASSETS, configs = new Map());
   const key = origin + base, hit = configs.get(key);
+  // Any well-formed base reaches here (/a1/airports/x, /a2/airports/x ...): keep the map bounded.
+  if (!hit && configs.size >= 16) configs.clear();
   if (hit && Date.now() - hit.at < CONFIG_TTL) return hit.config;
   let config = null;
   try {
@@ -36,8 +38,14 @@ async function loadConfig(env, origin, base) {
   return config;
 }
 
-async function notFound(env, origin) {
-  let body = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Chart not found</title><h1>Chart not found</h1><p>No chart of that location starts on that date.</p>';
+const NOT_FOUND = {
+  chart: ['Chart not found', 'No chart of that location starts on that date.'],
+  airport: ['Airport not found', 'There is no airport page at this address.'],
+};
+
+async function notFound(env, origin, kind = 'chart') {
+  const [title, message] = NOT_FOUND[kind];
+  let body = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>${title}</title><h1>${title}</h1><p>${message}</p><p><a href="/">Open the chart viewer</a></p>`;
   try {
     const page = await env.ASSETS.fetch(new Request(`${origin}/404.html`));
     if (page.ok) body = await page.text();
@@ -73,13 +81,14 @@ export function retired(request) {
 async function airportPage(request, env, url, base, config, fetcher) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
   const route = canonicalAirportPath(url.pathname.slice(base.length));
-  if (!route) return notFound(env, url.origin);
+  if (!route) return notFound(env, url.origin, 'airport');
   if (route.redirect) return Response.redirect(`${url.origin}${base}${route.redirect}${url.search}`, 301);
   const record = await fetcher(`${config.airports}${route.ident}.json`, { cf: { cacheEverything: true, cacheTtl: 86400 } });
-  if (record.status === 404) return notFound(env, url.origin);
-  if (!record.ok) return new Response('Airport index unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
-  const model = describeAirport(await record.json());
-  if (!model) return notFound(env, url.origin);
+  if (record.status === 404) return notFound(env, url.origin, 'airport');
+  const data = record.ok ? await record.json().catch(() => null) : null;
+  if (!data) return new Response('Airport index unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
+  const model = describeAirport(data);
+  if (!model) return notFound(env, url.origin, 'airport');
   const shell = await env.ASSETS.fetch(new Request(`${url.origin}${base}`));
   if (!shell.ok) return new Response('Chart viewer unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
   const canonical = `${url.origin}${base}${AIRPORT_PREFIX}${route.ident}`;
@@ -120,8 +129,9 @@ export async function handle(request, env, ctx, { fetcher = fetch } = {}) {
   if (route.redirect) return Response.redirect(`${url.origin}${base}${route.redirect}${url.search}`, 301);
   const indexResponse = await dataFetch(`${config.charts}${route.slug}.json`, { cf: { cacheEverything: true, cacheTtl: 86400 } });
   if (indexResponse.status === 404) return notFound(env, url.origin);
-  if (!indexResponse.ok) return new Response('Chart index unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
-  const model = describe(await indexResponse.json(), route.date);
+  const index = indexResponse.ok ? await indexResponse.json().catch(() => null) : null;
+  if (!index) return new Response('Chart index unavailable', { status: 502, headers: { 'cache-control': 'no-store' } });
+  const model = describe(index, route.date);
   // Thin-content guard (09 B5): a date with no tiled chart is not a page.
   if (!model?.tiled) return notFound(env, url.origin);
   const shell = await env.ASSETS.fetch(new Request(`${url.origin}${base}`));

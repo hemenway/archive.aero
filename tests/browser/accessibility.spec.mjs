@@ -133,7 +133,10 @@ test('atlas native date and region controls expose coverage and open the chosen 
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#atDate')).toHaveValue('1928-01-01');
   await page.keyboard.press('End');
-  await expect(page.locator('#atDate')).toHaveValue('2026-12-31');
+  // The end follows the calendar (about six months ahead), so read it off the control.
+  const atMax = await page.locator('#atDate').getAttribute('max');
+  expect(atMax > '2026-12-31').toBe(true);
+  await expect(page.locator('#atDate')).toHaveValue(atMax);
   await expect(page.locator('#atStepF')).toBeDisabled();
   await page.locator('#atDate').fill('1965-09-01');
   await page.locator('#atDate').dispatchEvent('change');

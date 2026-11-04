@@ -33,7 +33,8 @@ export class ChartView {
     mapCtrl.onSoloExit = () => this._onSoloExit();
     this.el?.addEventListener('click', (e) => this._onClick(e));
     this.el?.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      // The aside is shared with the airport page: Escape there is AirportView's.
+      if (e.key !== 'Escape' || e.defaultPrevented || !this.active) return;
       e.preventDefault();
       this.exit();
       mapCtrl.map.getContainer().focus();

@@ -9,14 +9,14 @@
   "manifestBudget": 98304,
   "sitemaps": [],
   "bytes": {
-    "criticalJS": 19531,
+    "criticalJS": 19529,
     "css": 8429,
     "cssRaw": 41175,
-    "html": 19489,
-    "htmlGzip": 6020,
+    "html": 19575,
+    "htmlGzip": 6050,
     "worker": 345,
     "inlineBoot": 1520,
-    "lazyJS": 9964,
+    "lazyJS": 9988,
     "fonts": 57388
   },
   "limits": {
@@ -27,8 +27,8 @@
   "assets": [
     "/next/index.html",
     "/next/worker.PSVLAI42.js",
-    "/next/app.CCS6SD3R.js",
-    "/next/chunk.TXMQXXQW.js",
+    "/next/app.MY476SLY.js",
+    "/next/chunk.4T3X75WQ.js",
     "/next/chunk.MIWC5OF2.js",
     "/next/styles.415f9e39dbfa.css",
     "/next/startup.387981252bad.json",

@@ -202,3 +202,17 @@ test('server-rendered chart and airport records use the tiles service binding', 
   assert.equal(calls.length, 2);
   assert.equal(await (await handle(new Request(ORIGIN + '/about'), env, {}, { fetcher })).text(), 'origin');
 });
+
+test('a malformed chart index or airport record is a 502, not an uncaught exception', async () => {
+  const env = { ASSETS: { async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === '/next/chart-pages.json') return Response.json(config);
+    return new Response(shell, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  } } };
+  const fetcher = async () => new Response('<html>not json', { status: 200 });
+  for (const path of ['/next/sectionals/chart/boston/1953-12-01', '/next/airports/kbos']) {
+    const response = await handle(new Request(ORIGIN + path), env, {}, { fetcher });
+    assert.equal(response.status, 502, path);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+});

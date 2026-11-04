@@ -13,7 +13,7 @@
 import P_MAP from "./p_map.json" with { type: "json" };
 import { PREFIX, keyCandidates, libraryTwin, routeOldPath, slashedOnlyCandidates, wantsDirectorySlash }
   from "./routes.js";
-import { injectShell, shellBody, shellHead } from "./shell.js";
+import { SHELL_VERSION, injectShell, shellBody, shellHead } from "./shell.js";
 import { FACILITIES_VERSION, facilityVariant, restoreFacilities } from "./facilities.js";
 
 const NEW_ORIGIN = "https://archive.aero";
@@ -165,7 +165,7 @@ async function serveKey(env, key, request, headers, shell = null) {
   // revalidating browser got a full 200 body. Transformed HTML has a versioned,
   // selection-specific validator: the old unfiltered body must not yield 304.
   const inm = request.headers.get("if-none-match");
-  const renderedEtag = obj.httpEtag.replace(/"$/, `${wantsShell ? "-shell" : ""}${withFacilities ? `-${FACILITIES_VERSION}-${facilityVariant(requestUrl)}` : ""}"`);
+  const renderedEtag = obj.httpEtag.replace(/"$/, `${wantsShell ? `-shell-${SHELL_VERSION}` : ""}${withFacilities ? `-${FACILITIES_VERSION}-${facilityVariant(requestUrl)}` : ""}"`);
   if (inm && !range && inm.split(",").some((t) => {
         t = t.trim().replace(/^W\//, "");
         return t === "*" || t === renderedEtag;
@@ -317,7 +317,7 @@ async function cachedServe(request, url, ctx, produce) {
   const cache = caches.default;
   const versionedUrl = new URL(url);
   // Bypass pre-fix HTML still in the edge cache after a Worker deployment.
-  versionedUrl.searchParams.set("__aa_render", FACILITIES_VERSION);
+  versionedUrl.searchParams.set("__aa_render", `${FACILITIES_VERSION}-${SHELL_VERSION}`);
   const cacheKey = new Request(versionedUrl.toString(), { method: "GET" });
   if (cacheable) {
     const hit = await cache.match(cacheKey);

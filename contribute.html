@@ -586,6 +586,7 @@
       </a>
       <a href="/atc/" class="collection">
         <span class="collection-name">ATC History</span>
+        <span class="collection-desc">Flight Service Station history and records</span>
       </a>
     </nav>
     <nav class="site-nav-links" aria-label="Site">
@@ -644,6 +645,21 @@
       <div class="cta-row">
         <a class="cta email" href="mailto:ryan@archive.aero?subject=Charts%20for%20archive.aero">ryan@archive.aero</a>
         <a class="cta donate" href="https://buymeacoffee.com/ryanhemenway" target="_blank" rel="noopener">Support the project</a>
+      </div>
+    </section>
+
+    <section id="atc">
+      <h2>Flight Service &amp; ATC history</h2>
+      <p>
+        The <a href="/atc/">ATC History collection</a> is still growing. Photographs of Flight
+        Service Stations, towers and centers, training class photos, airway maps, manuals,
+        newsletters, directories, and personal recollections from the people who worked in
+        them are all welcome. Scans of at least 300&nbsp;dpi are best, but a phone photo is
+        enough to start the conversation. Please say who took or wrote each item, and where and
+        when, as far as you know.
+      </p>
+      <div class="cta-row">
+        <a class="cta email" href="mailto:ryan@archive.aero?subject=ATC%20History%20contribution">ryan@archive.aero</a>
       </div>
     </section>
 
@@ -750,7 +766,8 @@
     </section>
 
     <footer>
-      <a href="/">archive.aero</a> · <a href="/about">About &amp; How It Works</a> ·
+      <a href="/">archive.aero</a> · <a href="/atc/">ATC History</a> ·
+      <a href="/about">About &amp; How It Works</a> ·
       <a href="/sources">Sources &amp; Attribution</a> · Historical Aviation Charts
     </footer>
   </main>
@@ -758,7 +775,11 @@
   <div id="tip" aria-hidden="true"></div>
 
   <script>
-    const T0 = Date.UTC(1928, 0, 1), T1 = Date.UTC(2027, 0, 1);
+    // The end follows the calendar: FAA cycles are published up to ~4 months ahead,
+    // so a fixed end year would clip the newest editions as soon as they cross it.
+    const NOW = new Date();
+    const T0 = Date.UTC(1928, 0, 1), T1 = Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth() + 6, 1);
+    const LAST_YEAR = new Date(T1 - 1).getUTCFullYear();
     const YR = 365.25 * 86400000;
     const PX_PER_YEAR = 11.5;
     const LABEL_W = 240;
@@ -1017,7 +1038,7 @@
       axis.className = 'axis-row';
       axis.setAttribute('aria-hidden', 'true');
       axis.style.width = (LABEL_W + TRACK_W) + 'px';
-      for (let y = 1930; y <= 2026; y += 10) {
+      for (let y = 1930; y <= LAST_YEAR; y += 10) {
         const el = document.createElement('div');
         el.className = 'axis-tick';
         el.style.left = (LABEL_W + X(Date.UTC(y, 0, 1))) + 'px';
@@ -1041,7 +1062,7 @@
         `${groups.length} charts · <b style="color:var(--have)">${totC.toLocaleString()} in archive</b> · <b style="color:var(--gap)">${totM.toLocaleString()} missing</b>`;
 
       const decades = [];
-      for (let y = 1930; y <= 2026; y += 10) decades.push(X(Date.UTC(y, 0, 1)));
+      for (let y = 1930; y <= LAST_YEAR; y += 10) decades.push(X(Date.UTC(y, 0, 1)));
 
       for (const g of groups) {
         const grp = document.createElement('div');
@@ -1256,6 +1277,7 @@
       const regionInfo = document.getElementById('atRegionInfo');
       const openBtn = document.getElementById('atOpen');
       const dateInput = document.getElementById('atDate');
+      dateInput.max = new Date(T1 - 86400000).toISOString().slice(0, 10);
       const polys = [];   // {el, L}
       for (const L of Object.values(model.locs)) {
         if (!L.ref || !rings[L.ref]) continue;
@@ -1358,7 +1380,7 @@
       // scrubber
       const scrub = document.getElementById('atScrub');
       scrub.min = T0; scrub.max = T1 - DAY; scrub.step = DAY;
-      for (let y = 1930; y <= 2026; y += 10) {
+      for (let y = 1930; y <= LAST_YEAR; y += 10) {
         const el = document.createElement('div');
         el.className = 'tick';
         el.style.left = (P(Date.UTC(y, 0, 1)) * 100) + '%';
@@ -1411,10 +1433,12 @@
       // Per calendar year: how many chart AREAS (groups) have nothing in the
       // archive even though a chart covering that area existed. Group-level
       // union is used, so the old→modern extent change can't distort it.
-      const Y0 = 1928, Y1 = 2026;
+      const Y0 = 1928, Y1 = LAST_YEAR;
       const perYear = [];
       for (let y = Y0; y <= Y1; y++) {
-        const probes = [Date.UTC(y, 3, 1), Date.UTC(y, 9, 1)];
+        // Only dates already reached: a future probe would count as a gap.
+        const probes = [Date.UTC(y, 3, 1), Date.UTC(y, 9, 1)].filter(t => t <= NOW.getTime());
+        if (!probes.length) continue;
         let active = 0, missing = 0;
         for (const g of model.groups) {
           if (g.last < Date.UTC(y, 0, 1) || g.first > Date.UTC(y + 1, 0, 1)) continue;

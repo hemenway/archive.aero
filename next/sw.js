@@ -27,7 +27,13 @@ self.addEventListener('fetch', event => {
         if (!response.ok) throw new Error('Navigation unavailable');
         await cache.put(SHELL, response.clone()); return response;
       }
-      catch { return await cache.match(SHELL) || new Response('Chart viewer unavailable offline. Reconnect and reload.', { status: 503, headers: { 'Content-Type': 'text/plain' } }); }
+      catch {
+        // The precached copy may have been reached through a redirect (Cloudflare's default
+        // html_handling 307s /index.html to /), and a navigation refuses a redirected response.
+        const cached = await cache.match(SHELL);
+        if (cached) return cached.redirected ? new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers: cached.headers }) : cached;
+        return new Response('Chart viewer unavailable offline. Reconnect and reload.', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+      }
       finally { clearTimeout(timeout); }
     })());
   } else if (shell || isManifest || (url.origin === self.location.origin && url.pathname.startsWith(DIR + 'startup/'))) {

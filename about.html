@@ -442,6 +442,7 @@
       </a>
       <a href="/atc/" class="collection">
         <span class="collection-name">ATC History</span>
+        <span class="collection-desc">Flight Service Station history and records</span>
       </a>
     </nav>
     <nav class="site-nav-links" aria-label="Site">
@@ -470,7 +471,7 @@
         any point in time.
       </p>
       <div class="stats">
-        <div class="stat"><span class="num">3,741</span><span class="label">edition dates</span></div>
+        <div class="stat"><span class="num">3,775</span><span class="label">edition dates</span></div>
         <div class="stat"><span class="num">1930 →</span><span class="label">earliest charts</span></div>
         <div class="stat"><span class="num">~96 yrs</span><span class="label">of aviation history</span></div>
       </div>
@@ -534,11 +535,11 @@
         </div>
         <div class="arrow">↓</div>
         <div class="step">
-          <span class="tech">Leaflet + vanilla JS</span>
+          <span class="tech">WebGL2 + vanilla JS</span>
           <strong>5. View</strong>
-          <p>The site itself is a static page. The browser reads tiles directly from the PMTiles archives
-            using range requests, double-buffers chart layers so scrubbing never flickers, and manages
-            tile memory carefully enough to run smoothly on an iPad.</p>
+          <p>The viewer is a small static app with its own WebGL2 map renderer. It fetches tiles from
+            the edge Worker, keeps the outgoing edition on screen until the next one has drawn so
+            scrubbing never flickers, and budgets GPU memory carefully enough to run smoothly on an iPad.</p>
         </div>
       </div>
     </section>
@@ -589,7 +590,8 @@
     </section>
 
     <footer>
-      <a href="/">archive.aero</a> · <a href="/contribute">Missing Charts</a> ·
+      <a href="/">archive.aero</a> · <a href="/atc/">ATC History</a> ·
+      <a href="/contribute">Missing Charts</a> ·
       <a href="/sources">Sources &amp; Attribution</a> · Historical Aviation Charts
     </footer>
   </main>
