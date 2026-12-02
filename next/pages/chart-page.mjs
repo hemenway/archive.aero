@@ -71,8 +71,11 @@ export const shortMonthYear = iso => { const [y, m] = iso.split('-').map(Number)
 
 // Old-era rows carry LOC catalog numbers in the edition column: only a
 // plausible edition number is an edition (PinInspector.edLabel's rule).
+export const EDITION_LIMIT = 150;
+// The edition number of a record's `ed`, or null when it holds something else.
+export const editionNumber = ed => ed && /^\d+$/.test(ed) && +ed > 0 && +ed < EDITION_LIMIT ? +ed : null;
 export function editionLabel(ed, short = false) {
-  if (ed && /^\d+$/.test(ed) && +ed < 150) return `${short ? 'ed.' : 'edition'} ${+ed}`;
+  if (ed && /^\d+$/.test(ed) && +ed < EDITION_LIMIT) return `${short ? 'ed.' : 'edition'} ${+ed}`;
   if (ed && !/^\d+$/.test(ed) && ed !== 'Unknown') return ed;
   return null;
 }

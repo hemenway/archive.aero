@@ -36,11 +36,13 @@ test('hubRoute: the three shapes and their aliases; nothing else is a hub', () =
 });
 
 test('buildHubIndex: one row per slug, counted by start date, with the chart area and missing editions', () => {
-  const built = buildHubIndex(records, { groups, missing: { Boston: [34, 33], 'Boston, MA': [], 'Albany, NY': [2, 3, 'x'] } });
+  // 33 and 31 are in the Boston record (33 untiled, still held) and 725 is a catalog number: not missing editions.
+  // 34 would follow ed. 33, but the record holds a later edition without a number, which may be it: not listed either.
+  const built = buildHubIndex(records, { groups, missing: { Boston: [34, 33, 31, 725, 0, 30, 29], 'Boston, MA': [], 'Albany, NY': [2, 3, 'x'] } });
   assert.equal(built.v, 1);
   assert.deepEqual(built.rows.map(r => r.slug), ['albany_ny', 'boston', 'boston_ma', 'boston_tac', 'cd_12'], 'sorted by slug');
   const row = slug => built.rows.find(r => r.slug === slug);
-  assert.deepEqual(row('boston'), { slug: 'boston', name: 'Boston', type: 'sectional', first: '1953-06-01', last: '1954-12-01', tiled: 3, total: 4, group: 'Boston', missing: [33, 34] });
+  assert.deepEqual(row('boston'), { slug: 'boston', name: 'Boston', type: 'sectional', first: '1953-06-01', last: '1954-12-01', tiled: 3, total: 4, group: 'Boston', missing: [29, 30] });
   assert.deepEqual(row('boston_ma'), { slug: 'boston_ma', name: 'Boston, MA', type: 'sectional', first: '1933-03-01', last: '1952-06-01', tiled: 2, total: 3, group: 'Boston' });
   assert.equal(row('albany_ny').group, undefined, 'a group with no extent is not a chart area'); assert.deepEqual(row('albany_ny').missing, [2, 3]);
   assert.equal(row('boston_tac').group, undefined, 'nor is the catch-all');
@@ -119,11 +121,14 @@ test('/sectionals/chart/<slug>: heading, counts, editions by decade linked to th
   assert.match(html, /<section><h2>1950s<\/h2><ul class="eds"><li><a href="\/sectionals\/chart\/boston\/1953-06-01">Jun 1953 · ed\. 31<\/a><\/li><li><a href="\/sectionals\/chart\/boston\/1953-12-01">Dec 1953 · ed\. 32<\/a><\/li><li class="meta">Jun 1954 · ed\. 33 · not yet tiled<\/li><li><a href="\/sectionals\/chart\/boston\/1954-12-01">Dec 1954<\/a><\/li><\/ul><\/section>/);
   const editions = new Set(links(html).filter(h => /^\/sectionals\/chart\/boston\/\d/.test(h)));
   assert.deepEqual([...editions].sort(), ['/sectionals/chart/boston/1953-06-01', '/sectionals/chart/boston/1953-12-01', '/sectionals/chart/boston/1954-12-01'], 'tiled editions only');
-  assert.match(html, /<h2>Editions we do not hold<\/h2><p>22–24, 26, 40\. Have one\? <a href="https:\/\/archive.aero\/contribute">Contribute<\/a>\.<\/p>/);
+  assert.match(html, /<h2>Editions we do not hold<\/h2><p>22–24, 26\. Have one\? <a href="https:\/\/archive.aero\/contribute">Contribute<\/a>\.<\/p>/);
   assert.match(html, /<nav class="crumbs" aria-label="Breadcrumb"><a href="\/">archive.aero<\/a> \/ <a href="\/sectionals\/">Sectional charts<\/a> \/ <span aria-current="page">Boston<\/span><\/nav>/);
   const data = ld(html);
   assert.equal(data['@type'], 'CollectionPage');
   assert.deepEqual(data.breadcrumb.itemListElement.map(i => i.item), ['https://archive.aero/', 'https://archive.aero/sectionals/', 'https://archive.aero/sectionals/chart/boston']);
+  // A hole with an edition of unknown number dated inside it is not claimed as missing.
+  const gap = { slug: 'gap', names: ['Gap'], charts: [{ d: '1933-05-01', ed: '1', pm: 'x' }, { d: '1940-01-01', ed: '5560', pm: 'x' }, { d: '1952-09-01', ed: '32', pm: 'x' }, { d: '1953-03-01', ed: '33', pm: 'x' }, { d: '1954-03-01', ed: '35', pm: 'x' }] };
+  assert.deepEqual(buildHubIndex([gap], { missing: { Gap: [2, 3, 20, 34] } }).rows[0].missing, [34]);
   // Without a hub index row the page stands, minus the missing-editions block.
   assert.doesNotMatch(renderLocationHub(index, opts), /do not hold/);
   // Decades in order; a type other than sectional names itself; one edition reads as one.

@@ -13,7 +13,9 @@
   // the Pages viewer again within seconds; the hashed assets of this build stay reproducible.
   //
   //   node scripts/next_hub_index.mjs --charts <charts.<hash>/> --out <hub-index.json> --timeline timeline_data.json
-  //   node next/build.mjs --manifest https://data.archive.aero/next/manifest.<hash>.json --base / --outdir next/site/dist --sitemap <sitemap-sectionals.xml> --sitemap <sitemap-airports.xml> --hub-index <hub-index.json>
+  //   (and scripts/next_build_places.py for <places.json>: a build without --places ships with search off;
+  //   worklists/18_apex_cutover.md has the full commands)
+  //   node next/build.mjs --manifest https://data.archive.aero/next/manifest.<hash>.json --base / --outdir next/site/dist --sitemap <sitemap-sectionals.xml> --sitemap <sitemap-airports.xml> --hub-index <hub-index.json> --places <places.json>
   //   cd next/site && npx wrangler deploy
   "name": "archive-aero-site",
   "account_id": "ad20eec906d1b5a42931b881ed22232f",

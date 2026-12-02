@@ -1,10 +1,10 @@
 // Place and airport search. The box is in the header (index.html, hidden);
-// on a phone it opens from the rail's Search button. The gazetteer is fetched
+// below 928px it opens from the rail's Search button. The gazetteer is fetched
 // the first time the field is focused, never at boot. A result is an ordinary
 // view of the map (it mints no address of its own): the map flies there and
 // the pin drops, and D2's address sync writes the permalink.
 import { track } from './events.js';
-import { prepare, search, sublabel } from './search-core.js';
+import { nearestFrame, prepare, search, sublabel } from './search-core.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -72,8 +72,19 @@ export function installSearch({ mapCtrl, timelineApp, pinInspector, chartView, a
     }
     if (airportView.active) airportView.exit();
     if (chartView.active) chartView.exit();
-    if (date) timelineApp.updateByDate(date);
+    if (date) openDate(date);
     fly(r);
+  };
+  // "key west 1920s" is 1925, before the first chart, and "dallas 1975" falls in a hole: open the nearest date
+  // the archive has a chart for, never an empty map.
+  const openDate = async (date) => {
+    const { min, max } = timelineApp.dateBounds;
+    date = min && date < min ? min : max && date > max ? max : date;
+    try {
+      await mapCtrl.dp.ensureDate?.(date);
+      if (mapCtrl.dp.eraCountAt(date) === 0) date = nearestFrame(timelineApp.frames.map(f => f.date), date);
+    } catch { /* the archive index did not load: updateByDate reports it */ }
+    timelineApp.updateByDate(date);
   };
   const fly = (r) => {
     if (r.kind === 'c' && Array.isArray(r.extra)) {
@@ -117,6 +128,10 @@ export function installSearch({ mapCtrl, timelineApp, pinInspector, chartView, a
   });
   document.addEventListener('click', (e) => {
     if (!box.contains(e.target) && !button?.contains(e.target)) { if (input.value.trim()) close(); else collapse(); }
+  });
+  // Tabbing out of the field puts the list away. A click elsewhere is the handler above (Safari gives it no relatedTarget).
+  box.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !box.contains(e.relatedTarget) && e.relatedTarget !== button) { if (input.value.trim()) close(); else collapse(); }
   });
   button?.addEventListener('click', () => { if (box.classList.contains('open')) collapse(); else open(); });
   // "/" from the map or the timeline, like the other character shortcuts (timeline.js).

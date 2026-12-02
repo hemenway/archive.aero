@@ -101,6 +101,10 @@ test('search: an ident or a name flies to the place and drops the pin; nothing i
   await page.keyboard.press('ArrowDown'); await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true'); await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter'); await expect(page.locator('#timeSelect')).toHaveValue('1955-07-01');
   await expect.poll(() => page.url()).toContain('date=1955-07-01&lat=32.7555&lng=-97.3308&zoom=10');
+  // A year outside the archive opens the nearest date it has, never an empty map.
+  await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('fort 1905'); await page.keyboard.press('Enter'); await expect(page.locator('#timeSelect')).toHaveValue('1950-01-01');
+  await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('fort 2031'); await page.keyboard.press('Enter'); await expect(page.locator('#timeSelect')).toHaveValue('1970-12-31');
+  await expect(page.locator('#toast')).not.toHaveText('No charts available for selected date');
   // Nothing found says so; Escape gives the map its focus back.
   await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('zzzz'); await expect(page.locator('#searchResults')).toHaveText('No place or airport by that name');
   await page.keyboard.press('Escape'); await expect(page.locator('#searchResults')).toBeHidden(); await expect(page.locator('#map')).toBeFocused();
@@ -112,12 +116,37 @@ test('search: an airport with a page opens it, a chart location fits its sheet, 
   await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('test field');
   await page.locator('#searchResults [role=option]').first().click();
   await expect(page.locator('#chartView .cv-title')).toHaveText('Test Field International Airport'); expect(new URL(page.url()).pathname).toBe('/next/airports/ktst');
+  // Back leaves the map on the airport: the address says so, like the share link, not the view before.
+  await page.goBack(); await expect(page.locator('#chartView')).toBeHidden(); await expect.poll(() => new URL(page.url()).pathname).toBe('/next/');
+  await page.locator('#shareBtn').click(); const shared = new URL(await page.evaluate(() => window.__copied));
+  await expect.poll(() => new URL(page.url()).searchParams.get('lat')).toBe(shared.searchParams.get('lat')); expect(new URL(page.url()).searchParams.get('lng')).toBe(shared.searchParams.get('lng'));
+  await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('test field'); await page.locator('#searchResults [role=option]').first().click();
+  await expect(page.locator('#chartView .cv-title')).toHaveText('Test Field International Airport');
   await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('test dallas'); await page.keyboard.press('Enter');
   await expect(page.locator('#chartView')).toBeHidden(); await expect.poll(() => new URL(page.url()).pathname).toBe('/next/');
   await page.setViewportSize({ width: 375, height: 700 });
   await expect(page.locator('#searchBox')).toBeHidden(); await page.locator('#searchBtn').click(); await expect(input).toBeFocused();
   await input.fill('dallas'); await expect(page.locator('#searchResults [role=option]').first()).toBeVisible();
   await page.keyboard.press('Escape'); await expect(page.locator('#searchBox')).toBeHidden();
+});
+test('search: the header never overflows; below 928px the box opens from the rail button', async ({ page }) => {
+  await readyExtras(page);
+  for (const width of [641, 700, 768, 844, 892, 927, 928, 1024, 1100, 1180, 1271, 1272, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const fit = await page.evaluate(() => ({ right: Math.max(...[...document.querySelectorAll('.header-right > a')].map(a => a.getBoundingClientRect().right)), width: document.documentElement.clientWidth }));
+    expect(fit.right, `header buttons at ${width}px`).toBeLessThanOrEqual(fit.width);
+    await expect(page.locator(width < 928 ? '#searchBtn' : '#searchInput'), `search at ${width}px`).toBeVisible();
+  }
+  // A tablet: the button opens the box over the header; Tab out of the field puts the list away.
+  await page.setViewportSize({ width: 768, height: 800 }); const input = page.locator('#searchInput');
+  await expect(input).toBeHidden(); await page.locator('#searchBtn').click(); await expect(input).toBeFocused();
+  const box = await page.locator('#searchBox').boundingBox(); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(768);
+  await input.fill('fort'); await expect(page.locator('#searchResults [role=option]').first()).toBeVisible();
+  await page.locator('#locateBtn').focus(); await expect(page.locator('#searchResults')).toBeHidden(); await expect(input).toHaveAttribute('aria-expanded', 'false');
+  // A phone on its side: the button is the first in the rail, clear of the timeline card under it.
+  await page.setViewportSize({ width: 700, height: 340 });
+  const button = await page.locator('#searchBtn').boundingBox(), controls = await page.locator('.controls-card').boundingBox();
+  expect(button.y + button.height).toBeLessThanOrEqual(controls.y);
 });
 test('modal traps focus, restores it and Escape closes one surface', async ({ page }) => {
   await ready(page); await page.locator('#map').focus(); await page.keyboard.press('Enter'); await expect(page.locator('#pinLoc')).toHaveText('Test Dallas');

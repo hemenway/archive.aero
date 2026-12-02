@@ -77,3 +77,11 @@ test('the sublabel tells like-named results apart; a limit is honoured', () => {
   assert.equal(search(rows, 'a', 3).results.length, 3);
   assert.throws(() => prepare({ v: 2, rows: [] }), /Unsupported/);
 });
+
+test('a date hint in a hole opens the nearer frame', async () => {
+  const { nearestFrame } = await import('../search-core.js');
+  const frames = ['1950-01-01', '1960-01-01', '1970-01-01', '1981-06-01'];
+  assert.equal(nearestFrame(frames, '1975-01-01'), '1970-01-01'); assert.equal(nearestFrame(frames, '1976-07-01'), '1981-06-01');
+  assert.equal(nearestFrame(frames, '1940-01-01'), '1950-01-01'); assert.equal(nearestFrame(frames, '1990-01-01'), '1981-06-01');
+  assert.equal(nearestFrame(frames, '1960-01-01'), '1960-01-01'); assert.equal(nearestFrame([], '1960-01-01'), '1960-01-01');
+});

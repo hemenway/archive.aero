@@ -141,7 +141,8 @@ const wireShortcuts = (app) => {
 const coverageTip = (app) => {
   const tip = app.ui.trackTip;
   const wrap = app.ui.track;
-  if (!tip || !wrap) return;
+  // No coverage in the manifest: no heat strip, and nothing for the tip to say.
+  if (!tip || !wrap || !app.coverageSegs) return;
   wrap.addEventListener('mousemove', (e) => {
     const r = wrap.getBoundingClientRect();
     const pct = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
@@ -232,6 +233,9 @@ export function install(ctx) {
     try { history.replaceState(history.state, '', timelineApp.updateShareUrl()); } catch { /* file: origin or a rate limit */ }
   }, 400);
   mapCtrl.map.on('moveend', timelineApp.syncUrl);
+  // Back out of a chart or airport view leaves the map where that view put it, under the address of the
+  // view before: write the address of what is on screen. A no-op when Back lands on another chart or airport.
+  window.addEventListener('popstate', () => timelineApp.syncUrl());
   const togglePlay = timelineApp.togglePlay.bind(timelineApp);
   timelineApp.togglePlay = function () { togglePlay(); if (!this.isPlaying) this.syncUrl(); };
 

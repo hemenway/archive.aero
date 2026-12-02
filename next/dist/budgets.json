@@ -11,14 +11,14 @@
   "places": "places.d071ff7e0c30.json",
   "hubIndex": "hub-index.b68829038cfc.json",
   "bytes": {
-    "criticalJS": 17722,
-    "css": 8768,
-    "cssRaw": 43192,
+    "criticalJS": 17721,
+    "css": 8871,
+    "cssRaw": 43686,
     "html": 22764,
-    "htmlGzip": 6783,
+    "htmlGzip": 6788,
     "worker": 345,
     "inlineBoot": 1520,
-    "lazyJS": 15329,
+    "lazyJS": 15559,
     "fonts": 57388
   },
   "limits": {
@@ -29,11 +29,11 @@
   "assets": [
     "/next/index.html",
     "/next/worker.PSVLAI42.js",
-    "/next/app.MGISHE6M.js",
-    "/next/chunk.PPJRXOZ5.js",
-    "/next/chunk.HIZINQU3.js",
+    "/next/app.YVVJTQ3U.js",
+    "/next/chunk.OGXVXA5Y.js",
+    "/next/chunk.62DI2LWO.js",
     "/next/chunk.MIWC5OF2.js",
-    "/next/styles.27cf84876d14.css",
+    "/next/styles.341effca497c.css",
     "/next/startup.387981252bad.json",
     "/next/manifest.64da7a610d01.json"
   ]

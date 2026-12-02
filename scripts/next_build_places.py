@@ -46,6 +46,7 @@ import re
 import statistics
 import sys
 import time
+import unicodedata
 import zipfile
 from collections import defaultdict
 from pathlib import Path
@@ -127,8 +128,21 @@ def airport_rows(airports, pages):
         row = ['a', name, ident.upper(), a['state'], round(a['lat'], 4), round(a['lng'], 4), size]
         if page:
             row.append(1)
-        rows.append((-size, 0 if len(row) == 8 else 1, 0 if a['scheduled_service'] == 'yes' else 1, row[1], row))
-    return [r[-1] for r in sorted(rows, key=lambda t: t[:4])]
+        rows.append((-size, 0 if len(row) == 8 else 1, 0 if a['scheduled_service'] == 'yes' else 1, row[1], 0 if a.get('gps_code', '').strip() else 1, row))
+    # OurAirports sometimes files one field twice under one code (IA8 and IA80, both
+    # local code IA8): keep the more prominent row. Two fields that share a code stay.
+    # Of the two, the one the source gives a GPS code is its real record
+    # ("Salmon Bar", not the "Salmom Bar" duplicate).
+    kept, at = {}, defaultdict(list)
+    for key in sorted(rows, key=lambda t: t[:4]):
+        row, canonical = key[-1], key[4]
+        twin = next((i for i, lat, lng in at[row[2]] if abs(row[4] - lat) < 0.05 and abs(row[5] - lng) < 0.05), None)
+        if twin is None:
+            at[row[2]].append((len(kept), row[4], row[5]))
+            kept[len(kept)] = (canonical, row)
+        elif canonical < kept[twin][0] and len(row) >= len(kept[twin][1]):
+            kept[twin] = (canonical, row)
+    return [row for _, row in kept.values()]
 
 
 def census_table(path, delimiter):
@@ -145,8 +159,12 @@ def census_table(path, delimiter):
 
 
 def place_name(state, census_name):
+    name = census_name.replace(' (balance)', '')
     # Massachusetts cities that keep the title of town are "Amherst Town city".
-    name = STATUS.sub('', census_name.replace(' (balance)', '').replace(' Town city', ' city'))
+    # Only there: Charles Town WV, New Town ND and Old Town ME are cities named Town.
+    if state == 'MA':
+        name = name.replace(' Town city', ' city')
+    name = STATUS.sub('', name)
     return ALIASES.get((state, name), name)
 
 
@@ -197,8 +215,12 @@ def census_places(folder):
 
 
 def spelling(name):
-    """"Coeur d'Alene", "Coeur D Alene" and "St. Louis", "Saint Louis" are one town."""
-    return re.sub(r'\bsaint\b', 'st', re.sub(r'[^a-z0-9]+', ' ', name.lower()).strip()).replace(' ', '')
+    """One key for a town however it is written: "Coeur d'Alene" / "Coeur D Alene",
+    "St. Louis" / "Saint Louis", "Mt Vernon" / "Mount Vernon", "Canon City" / "Cañon City".
+    The same folding the search does (next/app/search-core.js), so a town never gets two rows."""
+    plain = ''.join(c for c in unicodedata.normalize('NFD', name.lower()) if not unicodedata.combining(c))
+    words = re.sub(r'[^a-z0-9]+', ' ', plain).split()
+    return ''.join({'saint': 'st', 'mount': 'mt', 'fort': 'ft'}.get(w, w) for w in words)
 
 
 def two_figures(n):

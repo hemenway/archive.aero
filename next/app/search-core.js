@@ -37,6 +37,15 @@ export function parseQuery(text) {
   return { q: normalize(raw), hint: null, coords: null };
 }
 
+// The date to open for a hint the archive has no chart for (the 1970s and 1980s have holes): the nearer of the
+// frame before it and the frame after it. `frames` are the timeline's era start dates, ascending.
+export function nearestFrame(frames, date) {
+  const t = Date.parse(date);
+  let before = null, after = null;
+  for (const f of frames) { if (Date.parse(f) <= t) before = f; else { after = f; break; } }
+  return after && (!before || Date.parse(after) - t < t - Date.parse(before)) ? after : before ?? date;
+}
+
 // Lower is better. Exact ident, exact name, ident prefix, name prefix, every query word starting a name word, substring.
 function score(row, q, tokens, compact) {
   if (row.id && (row.id === compact || (row.kind === 'a' && compact.length === 3 && row.id === 'k' + compact))) return 0;

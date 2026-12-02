@@ -641,7 +641,8 @@ body.zooming .leaflet-control-attribution {
   transition: background-color 0.2s var(--transition-smooth), border-color 0.2s var(--transition-smooth), color 0.2s var(--transition-smooth);
 }
 
-.rail-btn:first-child {
+.rail-btn:first-child,
+#searchBtn[hidden] + .rail-btn {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px 10px 0 0;
 }
@@ -1658,8 +1659,21 @@ body.zooming .leaflet-control-attribution {
   display: none;
 }
 
-@media (min-width: 641px) {
+/* The box fits in the header from 893px in the faces this was measured with
+   (SF and Barlow); 928 leaves room for a wider system face. Below that it
+   opens from the rail's Search button (the header's own content is
+   fixed-width: logo, collections, three buttons). */
+@media (min-width: 928px) {
   #searchBtn {
+    display: none;
+  }
+}
+
+/* With the box in it, the header has room for the collections label and
+   descriptions only from 1233px (measured; 1272 for the same headroom). */
+@media (min-width: 1100px) and (max-width: 1271px) {
+  .header-bar:has(#searchBox:not([hidden])) .collections-label,
+  .header-bar:has(#searchBox:not([hidden])) .collection-desc {
     display: none;
   }
 }
@@ -1735,6 +1749,20 @@ body.zooming .leaflet-control-attribution {
   position: absolute;
   top: 8px;
   right: 8px;
+}
+
+/* The card is in the layer above the map, the Layers panel inside it: step
+   aside while the panel is open rather than cover its lower switches. */
+.map-main:has(.tools-control.open) .welcome {
+  display: none;
+}
+
+/* No room for the card between the rail and the timeline on a short phone,
+   on a narrow one (the card wraps taller), or under the header in landscape. */
+@media (max-width: 640px) and (max-height: 600px), (max-width: 374px) and (max-height: 760px), (max-height: 360px) {
+  .welcome {
+    display: none;
+  }
 }
 
 .loading-tagline {
@@ -2002,13 +2030,15 @@ body.zooming .leaflet-control-attribution {
 
 /* Warning Popup (Fixed Anchor) */
 
-@media (max-width: 640px) {
-  /* On a phone the box opens under the header from the rail's Search button. */
+@media (max-width: 927px) {
+  /* Below the width where it fits in the header, the box opens over the
+     header from the rail's Search button. */
   .search-container {
     position: absolute;
     top: 14px;
-    left: 12px;
+    left: auto;
     right: 12px;
+    width: min(360px, calc(100% - 24px));
     margin: 0;
     background: var(--bg-dark);
     border-radius: 10px;
@@ -2021,6 +2051,13 @@ body.zooming .leaflet-control-attribution {
   .search-input {
     width: 100%;
     font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .search-container {
+    left: 12px;
+    width: auto;
   }
 
   .solo-bar {

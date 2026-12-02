@@ -345,6 +345,13 @@
 
   <!-- Utility rail: one-shot map utilities, mounted below the zoom control (see initApp) -->
   <div class="util-rail leaflet-control" id="utilRail">
+    <button class="rail-btn" id="searchBtn" type="button" title="Search" aria-label="Search for a place or airport" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <line x1="21" y1="21" x2="16.5" y2="16.5" />
+      </svg>
+    </button>
     <button class="rail-btn" id="locateBtn" type="button" title="My location" aria-label="Center map on my location">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
         aria-hidden="true">
@@ -353,13 +360,6 @@
         <line x1="4" y1="12" x2="2" y2="12" />
         <line x1="12" y1="4" x2="12" y2="2" />
         <line x1="12" y1="22" x2="12" y2="20" />
-      </svg>
-    </button>
-    <button class="rail-btn" id="searchBtn" type="button" title="Search" aria-label="Search for a place or airport" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        aria-hidden="true">
-        <circle cx="11" cy="11" r="7" />
-        <line x1="21" y1="21" x2="16.5" y2="16.5" />
       </svg>
     </button>
     <button class="rail-btn" id="fullscreenBtn" type="button" title="Fullscreen" aria-label="Toggle fullscreen">

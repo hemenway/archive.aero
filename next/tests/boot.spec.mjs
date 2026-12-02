@@ -101,6 +101,9 @@ test('first-visit card: only on the bare address, until it is used or closed', a
   const box = await card.boundingBox(), size = page.viewportSize(), rail = await page.locator('#utilRail').boundingBox(), controls = await page.locator('.controls-card').boundingBox();
   expect(box.y + box.height).toBeLessThanOrEqual(controls.y); expect(box.y).toBeGreaterThan(size.height / 2);
   expect(box.x + box.width < rail.x || box.y > rail.y + rail.height).toBe(true);
+  // The Layers panel opens inside the map, under the card's layer: the card steps aside while it is open.
+  await page.locator('#toolsBtn').click(); await expect(page.locator('#toolsControl')).toHaveClass(/open/); await expect(card).toBeHidden();
+  await page.locator('#toolsBtn').click(); await expect(page.locator('#toolsControl')).not.toHaveClass(/open/); await expect(card).toBeVisible();
   // A start link is handled in place: date, camera, address; the card goes and stays gone.
   await card.getByRole('link', { name: 'New York, 1950' }).click();
   await expect(card).toBeHidden(); await expect(page.locator('#timeSelect')).toHaveValue('1950-06-01');

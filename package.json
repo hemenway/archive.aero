@@ -18,7 +18,7 @@
     "test:next": "npm run build:next && playwright test --config next/playwright.config.mjs",
     "test:dataplane": "node --test next/dataplane/test/*.test.mjs",
     "test:pages": "node --test next/pages/test/*.test.mjs",
-    "test:app": "node --test next/app/test/*.test.mjs",
+    "test:app": "node --test next/app/test/*.test.mjs && python3 -m unittest tests/test_next_build_places.py",
     "test:renderer": "playwright test --config next/renderer/playwright.config.mjs",
     "test:next:real": "playwright test --config next/tests-real/playwright.config.mjs"
   },
