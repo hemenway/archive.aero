@@ -238,6 +238,9 @@ body:not([data-fonts="true"]) { --font-display: system-ui, -apple-system, sans-s
 	text-transform: uppercase;
 	color: var(--text-muted);
 	}
+/* The kicker is a breadcrumb to the hub pages: links in the kicker's own colour, underlined on hover. */
+.cv-kicker a { color: inherit; text-decoration: none; }
+.cv-kicker a:hover, .cv-kicker a:focus-visible { color: var(--text-light); text-decoration: underline; }
 .cv-title {
 	margin: 2px 0 0;
 	font-family: var(--font-display);

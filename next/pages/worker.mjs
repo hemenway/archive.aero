@@ -14,8 +14,16 @@
 // next/build.mjs beside the page it describes: where the chart index lives,
 // the page's CSP, the site origin for links, and the robots policy of a
 // preview host. A base with no such file is not an edition-page host.
-import { CARD_ALT, CHART_PREFIX, canonicalChartPath, chartCardAlt, describe, renderChartHtml } from './chart-page.mjs';
+//
+// The same file names what the hub pages need (next/pages/hub-page.mjs:
+// /sectionals/, /sectionals/chart/<slug>, /airports/): the hub index asset,
+// the font faces and the analytics snippet. And the pin shards, for the
+// per-view share cards (next/pages/view-card.mjs; VIEW_CARDS, off by default).
+import { CARD_ALT, CHART_PREFIX, canonicalChartPath, chartCardAlt, describe, headTags, renderChartHtml, renderHead } from './chart-page.mjs';
 import { AIRPORT_PREFIX, airportCardAlt, canonicalAirportPath, describeAirport, renderAirportHtml } from './airport-page.mjs';
+import { hubRoute, renderAirportsIndex, renderLocationHub, renderSectionalsIndex } from './hub-page.mjs';
+import { readHubIndex } from './hub-index.mjs';
+import { UNFURLERS, resolveView, viewModel, viewRoute } from './view-card.mjs';
 
 const CONFIG_TTL = 60_000;
 // Per asset binding (one per isolate), so a test harness or a redeploy never sees another binding's config.
@@ -41,6 +49,7 @@ async function loadConfig(env, origin, base) {
 const NOT_FOUND = {
   chart: ['Chart not found', 'No chart of that location starts on that date.'],
   airport: ['Airport not found', 'There is no airport page at this address.'],
+  hub: ['Page not found', 'There is no chart list at this address.'],
 };
 
 async function notFound(env, origin, kind = 'chart') {
@@ -98,7 +107,7 @@ async function airportPage(request, env, url, base, config, fetcher) {
   return pageResponse(request, shell, html, config);
 }
 
-function pageResponse(request, shell, html, config) {
+function pageResponse(request, shell, html, config, extra = {}) {
   const headers = new Headers(shell.headers);
   for (const name of ['content-length', 'etag', 'last-modified', 'content-encoding']) headers.delete(name);
   headers.set('content-type', 'text/html; charset=utf-8');
@@ -106,12 +115,86 @@ function pageResponse(request, shell, html, config) {
   headers.set('x-content-type-options', 'nosniff');
   if (config.csp) headers.set('content-security-policy', config.csp);
   if (config.robots) headers.set('x-robots-tag', config.robots);
+  for (const [name, value] of Object.entries(extra)) headers.set(name, value);
   return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
 }
 
-export async function handle(request, env, ctx, { fetcher = fetch } = {}) {
+const RECORD = { cf: { cacheEverything: true, cacheTtl: 86400 } };
+const unavailable = what => new Response(`${what} unavailable`, { status: 502, headers: { 'cache-control': 'no-store' } });
+
+// The hub index: a hashed asset of this build, named by the config. Null when the build has none or it is not one.
+async function hubIndex(env, origin, base, config) {
+  if (typeof config.hubIndex !== 'string' || !config.hubIndex) return null;
+  try {
+    const response = await env.ASSETS.fetch(new Request(`${origin}${base}${config.hubIndex}`));
+    return response.ok ? readHubIndex(await response.json()) : null;
+  } catch { return null; }
+}
+
+// Hub pages: standalone documents (no shell fetch), under the shell's CSP. A host without the config file is not
+// a hub host, and the address passes to the assets as it did before the hubs existed.
+async function hubPage(request, env, url, route, fetcher) {
+  const config = await loadConfig(env, url.origin, route.base);
+  const hasAirports = !!(config && typeof config.airports === 'string' && config.airports);
+  if (!config || (route.kind === 'airports' && !hasAirports)) return assetsOrOrigin(request, env, fetcher);
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
+  // Aliases are permanent 301s to the one canonical form (URI-POLICY rules 2, 3, 5, 6).
+  if (route.redirect) return Response.redirect(`${url.origin}${route.base}${route.redirect}${url.search}`, 301);
+  const dataFetch = env.DATA ? (input, init) => env.DATA.fetch(input, init) : fetcher;
+  const opts = { base: route.base, origin: url.origin, site: config.site || url.origin, image: config.image || null, robots: config.robots || null, fontFaces: config.fontFaces || '', analytics: config.analytics || '', airports: hasAirports };
+  let html = null;
+  if (route.kind === 'sectionals') html = renderSectionalsIndex(await hubIndex(env, url.origin, route.base, config), opts);
+  else {
+    const source = route.kind === 'airports' ? `${config.airports}index.json` : `${config.charts}${route.slug}.json`;
+    const response = await dataFetch(source, RECORD);
+    if (response.status === 404) return notFound(env, url.origin, 'hub');
+    const data = response.ok ? await response.json().catch(() => null) : null;
+    if (!data) return unavailable(route.kind === 'airports' ? 'Airport index' : 'Chart index');
+    if (route.kind === 'airports') html = renderAirportsIndex(data, opts);
+    // The hub index only adds the missing-edition line; the hub stands without it.
+    else if (data.slug === route.slug) html = renderLocationHub(data, { ...opts, row: (await hubIndex(env, url.origin, route.base, config))?.rows.find(r => r.slug === route.slug) || null });
+  }
+  if (!html) return notFound(env, url.origin, 'hub');
+  const headers = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' };
+  if (config.csp) headers['content-security-policy'] = config.csp;
+  if (config.robots) headers['x-robots-tag'] = config.robots;
+  return new Response(request.method === 'HEAD' ? null : html, { status: 200, headers });
+}
+
+// Per-view share cards. VIEW_CARDS: "off" (default; today's behaviour), "bots" (link-preview fetchers only) or
+// "all". A shared view gets the shell with the head of the chart under its centre; null means "serve the shell
+// as it is", and that is the answer to every miss, slow lookup and error: this sits on the home page's path.
+const viewCardsFor = (env, request) => (request.method === 'GET' || request.method === 'HEAD')
+  && (env.VIEW_CARDS === 'all' || (env.VIEW_CARDS === 'bots' && UNFURLERS.test(request.headers.get('user-agent') || '')));
+
+async function viewCard(request, env, url, route, fetcher, timeout) {
+  let timer;
+  try {
+    const config = await loadConfig(env, url.origin, route.base);
+    if (!config?.pins || !config.files) return null;
+    const dataFetch = env.DATA ? (input, init) => env.DATA.fetch(input, init) : fetcher;
+    // A cold shard is a fetch and a 430 KB parse; the page does not wait on it.
+    const model = await Promise.race([resolveView(config, route, dataFetch), new Promise(resolve => { timer = setTimeout(resolve, timeout, null); })]);
+    if (!model?.tiled || !model.og) return null;
+    const shell = await env.ASSETS.fetch(new Request(`${url.origin}${route.base}`));
+    if (!shell.ok) return null;
+    // Canonical stays the viewer's own address, so no view is indexed; og:url is the shared view, because
+    // Facebook and LinkedIn re-scrape whatever og:url names and would otherwise come back with the site card.
+    const head = headTags(viewModel(model, route), { canonical: `${url.origin}${route.base}`, ogUrl: route.shared, site: config.site || url.origin, image: new URL(model.og, config.files).href, imageAlt: chartCardAlt(model), robots: config.robots || null, jsonLd: false });
+    return pageResponse(request, shell, renderHead(await shell.text(), head), config, { 'x-shell-variant': 'view' });
+  } catch { return null; }
+  finally { clearTimeout(timer); }
+}
+
+export async function handle(request, env, ctx, { fetcher = fetch, viewTimeout = 300 } = {}) {
   if (env.RETIRED === '1') return retired(request);
   const url = new URL(request.url);
+  const hub = hubRoute(url.pathname);
+  if (hub) return hubPage(request, env, url, hub, fetcher);
+  if (viewCardsFor(env, request)) {
+    const view = viewRoute(url), card = view && await viewCard(request, env, url, view, fetcher, viewTimeout);
+    if (card) return card;
+  }
   let at = url.pathname.indexOf(CHART_PREFIX), airport = false;
   if (at < 0) { at = url.pathname.indexOf(AIRPORT_PREFIX); airport = at >= 0; }
   const base = at < 0 ? null : url.pathname.slice(0, at);

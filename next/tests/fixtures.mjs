@@ -1,6 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 // Fail every test on unexpected requests and uncaught application errors.
-const shellFile = /^\/next\/(?:index\.html|sw\.js|(?:app|chunk|worker)\.[\w-]+\.js|styles\.[\w-]+\.css|fonts\/barlow-\d+\.[\w-]+\.woff2|(?:manifest|startup)\.[\w-]+\.json|startup\/\d{4}\.[\w-]+\.json|charts\.[\w-]+\/[a-z0-9_]+\.json|airports\.[\w-]+\/[a-z0-9]+\.json|sectionals\/chart\/[a-z0-9_]+\/\d{4}-\d{2}-\d{2}|airports\/[a-z0-9]{3,4})?$/;
+const shellFile = /^\/next\/(?:index\.html|sw\.js|(?:app|chunk|worker)\.[\w-]+\.js|styles\.[\w-]+\.css|fonts\/barlow-\d+\.[\w-]+\.woff2|(?:manifest|startup|places)\.[\w-]+\.json|startup\/\d{4}\.[\w-]+\.json|charts\.[\w-]+\/[a-z0-9_]+\.json|airports\.[\w-]+\/[a-z0-9]+\.json|sectionals\/chart\/[a-z0-9_]+\/\d{4}-\d{2}-\d{2}|airports\/[a-z0-9]{3,4}|sectionals\/(?:chart\/[a-z0-9_]+)?|airports\/)?$/;
 export const test = base.extend({
   guard: [async ({ page, context }, use) => {
     const errors = [], unexpected = [], requests = [], allowed = new Set();
@@ -35,4 +35,9 @@ export async function ready(page, url = view) {
   await expect(page.locator('body')).toHaveAttribute('data-controls-ready', 'true');
   // The splash is the error surface: once the viewer is up it is gone.
   await expect(page.locator('#loadingSplash')).toBeHidden();
+}
+// The second lazy chunk (app/extras.js) installs on idle, after the cards.
+export async function readyExtras(page, url = view) {
+  await ready(page, url);
+  await expect(page.locator('body')).toHaveAttribute('data-extras-ready', 'true');
 }

@@ -62,6 +62,7 @@ export class PinInspector {
       this._render(null, null, 'Loading chart details…');
       this._updatePosition();
     }
+    this.timelineApp.syncUrl?.();
     await this.refresh();
   }
 
@@ -71,6 +72,7 @@ export class PinInspector {
     this.latlng = null;
     this._revision++;
     this.els.panel?.classList.remove('visible');
+    this.timelineApp.syncUrl?.();
     // Deliberately does NOT exit solo: closing the card is the natural way
     // to see the solo chart unobstructed, and the solo bar keeps its own
     // "Show all charts" exit (as do Escape and any timeline change).

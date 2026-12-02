@@ -23,12 +23,17 @@ const TYPES = {
   wac: { label: 'World aeronautical chart', long: 'world aeronautical chart' }
 };
 // The site card's alt text, for a page whose chart has no pre-rendered image of its own.
-export const CARD_ALT = 'A 1950 FAA sectional chart of New York City in the archive.aero timeline viewer';
+export const CARD_ALT = 'A 1950 sectional chart of New York City in the archive.aero timeline viewer';
 // Alt text of a chart's own card (scripts/next_og_images.py: the chart fills the frame, its title on a band below).
 export const chartCardAlt = model => `The ${model.name} ${model.typeLabel.toLowerCase()} of ${monthYear(model.chart.d)}, as shown in the archive.aero chart viewer`;
 
 export const validDate = s => { if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const t = Date.parse(s + 'T00:00:00Z'); return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s; };
 export const chartPath = (base, slug, date) => `${base}${CHART_PREFIX}${slug}/${date}`;
+// The hubs above an edition (next/pages/hub-page.mjs): the collection index and the location's own page.
+export const SECTIONALS_PATH = 'sectionals/';
+export const hubPath = (base, slug) => `${base}${CHART_PREFIX}${slug}`;
+// schema.org BreadcrumbList from [name, absolute URL] pairs, outermost first.
+export const breadcrumbList = items => ({ '@type': 'BreadcrumbList', itemListElement: items.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
 
 // The canonical address only: {slug, date}, or null for anything else.
 export function parseChartPath(pathname, base = '/') {
@@ -120,7 +125,8 @@ export function panelHtml(model, { base = '/', site = '' } = {}) {
     else if (c.pm) list.push(`<li><a href="${href(c)}" data-cv-date="${escapeHtml(c.d)}">${escapeHtml(label(c))}</a></li>`);
     else list.push(`<li><span class="pin-unavailable">${escapeHtml(label(c))} · not yet tiled</span></li>`);
   }
-  return `<div class="cv-head"><span class="cv-kicker">Chart view</span><button class="pin-close" type="button" data-cv="exit" aria-label="Close chart view">&times;</button></div>`
+  // The kicker is the way up: plain links (no data-cv-*), so the shell leaves them to the browser.
+  return `<div class="cv-head"><span class="cv-kicker"><a href="${escapeHtml(base + SECTIONALS_PATH)}">Sectional charts</a> / <a href="${escapeHtml(hubPath(base, model.slug))}">${escapeHtml(model.name)}</a></span><button class="pin-close" type="button" data-cv="exit" aria-label="Close chart view">&times;</button></div>`
     + `<h1 class="cv-title">${escapeHtml(model.name)}</h1>`
     + `<p class="cv-meta">${model.edition ? `<span class="chart-badge sectional">${escapeHtml(model.edition)}</span> ` : ''}${escapeHtml(model.typeLabel)}</p>`
     + `<p class="cv-dates">${escapeHtml(model.dates)}</p>`
@@ -131,9 +137,13 @@ export function panelHtml(model, { base = '/', site = '' } = {}) {
     + `<a href="${escapeHtml(site)}/sources" class="pin-sources-link">Sources &amp; Attribution</a>`;
 }
 
+// Two nodes: the Map, and the trail down to it. Map is not a WebPage, so it has no `breadcrumb` property of its
+// own; the list stands beside it. The hub addresses are read off the canonical (…/sectionals/chart/<slug>/<date>);
+// a canonical of another shape gets the Map alone.
 export function jsonLd(model, { canonical, site, image }) {
+  const at = typeof canonical === 'string' ? canonical.lastIndexOf(`/${CHART_PREFIX}${model.slug}/`) : -1;
+  const home = at < 0 ? null : canonical.slice(0, at + 1);
   const data = {
-    '@context': 'https://schema.org',
     '@type': 'Map',
     name: model.title,
     description: model.description,
@@ -146,13 +156,16 @@ export function jsonLd(model, { canonical, site, image }) {
   if (image) data.image = image;
   if (model.chart.e) data.temporalCoverage = `${model.chart.d}/${model.chart.e}`;
   if (model.bbox) data.spatialCoverage = { '@type': 'Place', geo: { '@type': 'GeoShape', box: `${model.bbox[1]} ${model.bbox[0]} ${model.bbox[3]} ${model.bbox[2]}` } };
-  return data;
+  const trail = home && breadcrumbList([['archive.aero', home], ['Sectional charts', home + SECTIONALS_PATH], [model.name, hubPath(home, model.slug)], [monthYear(model.chart.d), canonical]]);
+  return { '@context': 'https://schema.org', '@graph': trail ? [data, trail] : [data] };
 }
 
 // Head tags for one edition. The shell's own title/description/canonical and
 // social tags are removed by renderChartHtml; these replace them.
 // imageAlt describes `image`: the site card's text by default, chartCardAlt(model) for the chart's own card.
-export function headTags(model, { canonical, site, image, imageAlt = CARD_ALT, robots = null }) {
+// A view card (next/pages/view-card.mjs) is the viewer's own page wearing one chart's card: its og:url is the
+// shared address (ogUrl) while the canonical stays the viewer's, and it carries no JSON-LD (withLd false).
+export function headTags(model, { canonical, site, image, imageAlt = CARD_ALT, robots = null, ogUrl = canonical, jsonLd: withLd = true }) {
   const title = `${model.title} · archive.aero`;
   const alt = imageAlt || CARD_ALT;
   const m = (attr, name, content) => `<meta ${attr}="${name}" content="${escapeHtml(content)}">`;
@@ -161,13 +174,14 @@ export function headTags(model, { canonical, site, image, imageAlt = CARD_ALT, r
     m('name', 'description', model.description),
     `<link rel="canonical" href="${escapeHtml(canonical)}">`,
     m('property', 'og:type', 'website'), m('property', 'og:site_name', 'archive.aero'),
-    m('property', 'og:title', model.title), m('property', 'og:description', model.description), m('property', 'og:url', canonical),
+    m('property', 'og:title', model.title), m('property', 'og:description', model.description), m('property', 'og:url', ogUrl),
     m('name', 'twitter:card', 'summary_large_image'), m('name', 'twitter:title', model.title), m('name', 'twitter:description', model.description)
   ];
   if (image) tags.push(m('property', 'og:image', image), m('property', 'og:image:width', '1200'), m('property', 'og:image:height', '630'), m('property', 'og:image:alt', alt), m('name', 'twitter:image', image));
-  if (robots) tags.push(m('name', 'robots', robots));
+  // A preview host keeps its noindex; everywhere else the page's card may be shown large in results.
+  tags.push(m('name', 'robots', robots || 'max-image-preview:large'));
   // A data block, not a script: CSP's script-src does not apply to JSON-LD.
-  tags.push(`<script type="application/ld+json">${JSON.stringify(jsonLd(model, { canonical, site, image })).replaceAll('<', '\\u003c')}</script>`);
+  if (withLd) tags.push(`<script type="application/ld+json">${JSON.stringify(jsonLd(model, { canonical, site, image })).replaceAll('<', '\\u003c')}</script>`);
   return tags.join('');
 }
 
@@ -183,14 +197,12 @@ export function renderChartHtml(shell, model, { base, site, canonical, image, im
   return renderPage(shell, { head: headTags(model, { canonical, site, image, imageAlt, robots }), panel: panelHtml(model, { base, site }) });
 }
 
-// The built shell page with a page's own head tags and the #chartView aside
-// filled (and, optionally, given data attributes the shell reads at boot).
-// Throws when the shell has no <head> or no #chartView: a page this cannot
-// place must not ship. Shared by the edition and airport pages.
-export function renderPage(shell, { head: pageHead, panel, attrs = {} }) {
+// The head half of renderPage: the shell's title and the tags a page replaces
+// give way to `pageHead`. Returns [everything up to </head>, the rest].
+function replaceHead(shell, pageHead) {
   const headEnd = shell.search(/<\/head\s*>/i);
   if (headEnd < 0) throw new Error('Edition page: the shell has no </head>');
-  let head = shell.slice(0, headEnd), rest = shell.slice(headEnd);
+  let head = shell.slice(0, headEnd);
   // Drop the shell's title and the tags being replaced; keep everything else (icon, viewport, preloads, boot script).
   const drops = [];
   for (const m of head.matchAll(TAG)) {
@@ -199,9 +211,23 @@ export function renderPage(shell, { head: pageHead, panel, attrs = {} }) {
     if (tag === 'title') { const close = head.indexOf('</title>', m.index); if (close < 0) throw new Error('Edition page: unterminated <title>'); drops.push([m.index, close + 8]); }
     else if (tag === 'meta' && REPLACED.test(attrs.name || attrs.property || '')) drops.push([m.index, m.index + m[0].length]);
     else if (tag === 'link' && (attrs.rel || '').toLowerCase() === 'canonical') drops.push([m.index, m.index + m[0].length]);
+    // The home page's site-level JSON-LD (build.mjs): a page carries only its own.
+    else if (tag === 'script' && attrs.id === 'siteLd') { const close = head.indexOf('</script>', m.index); if (close < 0) throw new Error('Edition page: unterminated site JSON-LD'); drops.push([m.index, close + 9]); }
   }
   for (const [s, e] of drops.sort((a, b) => b[0] - a[0])) head = head.slice(0, s) + head.slice(e);
-  head += pageHead;
+  return [head + pageHead, shell.slice(headEnd)];
+}
+
+// The built shell page with a page's own head tags and nothing else changed:
+// the body, and so the viewer it boots, is the shell's (a view card).
+export const renderHead = (shell, pageHead) => replaceHead(shell, pageHead).join('');
+
+// The built shell page with a page's own head tags and the #chartView aside
+// filled (and, optionally, given data attributes the shell reads at boot).
+// Throws when the shell has no <head> or no #chartView: a page this cannot
+// place must not ship. Shared by the edition and airport pages.
+export function renderPage(shell, { head: pageHead, panel, attrs = {} }) {
+  let [head, rest] = replaceHead(shell, pageHead);
   // The panel: the build emits it empty and hidden; here it carries the edition and shows without JavaScript.
   let open = null;
   for (const m of rest.matchAll(TAG)) if (!m[1] && m[2].toLowerCase() === 'aside' && attrsOf(m[3]).id === 'chartView') { open = m; break; }

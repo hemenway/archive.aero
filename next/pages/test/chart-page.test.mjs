@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { index, shell } from './fixtures.mjs';
-import { parseChartPath, canonicalChartPath, slugFromArtifact, describe, panelHtml, headTags, jsonLd, renderChartHtml, chartPath, editionLabel, longDate } from '../chart-page.mjs';
+import { parseChartPath, canonicalChartPath, slugFromArtifact, describe, panelHtml, headTags, jsonLd, renderChartHtml, renderHead, chartPath, hubPath, editionLabel, longDate } from '../chart-page.mjs';
 
 test('addresses: canonical parse, redirects for other spellings, slug from an artifact', () => {
   assert.deepEqual(parseChartPath('/next/sectionals/chart/boston/1953-12-01', '/next/'), { slug: 'boston', date: '1953-12-01' });
@@ -19,6 +19,7 @@ test('addresses: canonical parse, redirects for other spellings, slug from an ar
   assert.deepEqual(slugFromArtifact('sectionals/chart/boston/1953-12-01.0123456789ab'), { slug: 'boston', date: '1953-12-01' });
   assert.equal(slugFromArtifact('sectionals/1953-12-01_to_1954-06-01.0123456789ab'), null);
   assert.equal(chartPath('/next/', 'boston', '1953-12-01'), '/next/sectionals/chart/boston/1953-12-01');
+  assert.equal(hubPath('/next/', 'boston'), '/next/sectionals/chart/boston');
 });
 
 test('describe: neighbours skip untiled editions, half pairs, edition labels, extent fallback', () => {
@@ -44,6 +45,8 @@ test('describe: neighbours skip untiled editions, half pairs, edition labels, ex
 test('panel: heading, dates, links to every other tiled edition, escaped text', () => {
   const html = panelHtml(describe({ ...index, names: ['Bos<ton & Co'] }, '1953-12-01'), { base: '/next/', site: 'https://archive.aero' });
   assert.match(html, /<h1 class="cv-title">Bos&lt;ton &amp; Co<\/h1>/);
+  // The kicker is the way up: the collection index, then the location's hub. Plain links, nothing for the shell to intercept.
+  assert.match(html, /<span class="cv-kicker"><a href="\/next\/sectionals\/">Sectional charts<\/a> \/ <a href="\/next\/sectionals\/chart\/boston">Bos&lt;ton &amp; Co<\/a><\/span>/);
   assert.match(html, /<span class="chart-badge sectional">edition 32<\/span> Sectional chart/);
   assert.match(html, /Two sheets, shown together/);
   assert.match(html, /<a class="cv-prev" rel="prev" href="\/next\/sectionals\/chart\/boston\/1953-06-01" data-cv-date="1953-06-01">&larr; Jun 1953 · ed\. 31<\/a>/);
@@ -59,18 +62,22 @@ test('panel: heading, dates, links to every other tiled edition, escaped text', 
   assert.doesNotMatch(only, /<details/, 'no edition list for a single edition');
 });
 
-test('head tags and JSON-LD carry the edition; the robots tag only on request', () => {
+test('head tags and JSON-LD carry the edition; a preview host keeps its noindex', () => {
   const m = describe(index, '1953-12-01'), opts = { canonical: 'https://archive.aero/sectionals/chart/boston/1953-12-01', site: 'https://archive.aero', image: 'https://archive.aero/social-card.jpg' };
   const head = headTags(m, opts);
   assert.match(head, /<title>Boston sectional chart, December 1953 \(edition 32\) · archive.aero<\/title>/);
   assert.match(head, /<link rel="canonical" href="https:\/\/archive.aero\/sectionals\/chart\/boston\/1953-12-01">/);
   assert.match(head, /<meta property="og:url" content="https:\/\/archive.aero\/sectionals\/chart\/boston\/1953-12-01">/);
   assert.match(head, /<meta property="og:image" content="https:\/\/archive.aero\/social-card.jpg">/);
-  assert.doesNotMatch(head, /name="robots"/);
+  assert.match(head, /<meta name="robots" content="max-image-preview:large">/);
   assert.match(headTags(m, { ...opts, robots: 'noindex, nofollow' }), /<meta name="robots" content="noindex, nofollow">/);
-  const ld = jsonLd(m, opts);
-  assert.equal(ld['@type'], 'Map'); assert.equal(ld.datePublished, '1953-12-01'); assert.equal(ld.temporalCoverage, '1953-12-01/1954-06-01');
-  assert.equal(ld.spatialCoverage.geo.box, '40.1 -73.4 44 -67'); assert.equal(ld.url, opts.canonical);
+  const ld = jsonLd(m, opts), [map, trail] = ld['@graph'];
+  assert.equal(map['@type'], 'Map'); assert.equal(map.datePublished, '1953-12-01'); assert.equal(map.temporalCoverage, '1953-12-01/1954-06-01');
+  assert.equal(map.spatialCoverage.geo.box, '40.1 -73.4 44 -67'); assert.equal(map.url, opts.canonical);
+  assert.equal(trail['@type'], 'BreadcrumbList');
+  assert.deepEqual(trail.itemListElement.map(i => [i.position, i.name, i.item]), [[1, 'archive.aero', 'https://archive.aero/'], [2, 'Sectional charts', 'https://archive.aero/sectionals/'], [3, 'Boston', 'https://archive.aero/sectionals/chart/boston'], [4, 'December 1953', opts.canonical]]);
+  assert.deepEqual(jsonLd(m, { ...opts, canonical: 'https://beta.archive.aero/next/sectionals/chart/boston/1953-12-01' })['@graph'][1].itemListElement.map(i => i.item).slice(0, 2), ['https://beta.archive.aero/next/', 'https://beta.archive.aero/next/sectionals/'], 'the trail follows the base');
+  assert.equal(jsonLd(m, { ...opts, canonical: 'https://archive.aero/' })['@graph'].length, 1, 'no trail for an address that is not the edition page');
   const block = head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1];
   assert.deepEqual(JSON.parse(block), ld);
   assert.doesNotMatch(headTags(describe({ ...index, names: ['</script><script>x'] }, '1953-12-01'), opts).match(/ld\+json">([\s\S]*?)<\/script>/)[1], /<\/script>/);
@@ -87,4 +94,20 @@ test('renderChartHtml replaces the shell head tags, keeps the rest, fills the pa
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
   assert.throws(() => renderChartHtml('<html><body></body></html>', describe(index, '1953-12-01'), { base: '/' }), /no <\/head>/);
   assert.throws(() => renderChartHtml('<html><head></head><body></body></html>', describe(index, '1953-12-01'), { base: '/' }), /no #chartView/);
+});
+
+test('a view card: the chart head on the shell, body untouched, og:url apart from the canonical, no JSON-LD', () => {
+  const m = describe(index, '1953-12-01'), shared = 'https://archive.aero/?date=1953-12-15&lat=42.36&lng=-71';
+  const head = headTags(m, { canonical: 'https://archive.aero/', ogUrl: shared, site: 'https://archive.aero', image: 'https://data.archive.aero/sectionals/chart/boston/1953-12-01.jpg', jsonLd: false });
+  assert.match(head, /<link rel="canonical" href="https:\/\/archive.aero\/">/);
+  assert.match(head, /<meta property="og:url" content="https:\/\/archive.aero\/\?date=1953-12-15&amp;lat=42.36&amp;lng=-71">/);
+  assert.doesNotMatch(head, /ld\+json/);
+  const html = renderHead(shell, head);
+  assert.equal((html.match(/<title>/g) || []).length, 1); assert.equal((html.match(/rel="?canonical/g) || []).length, 1); assert.equal((html.match(/og:title/g) || []).length, 1);
+  assert.match(html, /<title>Boston sectional chart, December 1953 \(edition 32\) · archive.aero<\/title>/);
+  assert.ok(html.endsWith(shell.slice(shell.indexOf('</head>'))), 'everything from </head> on is the shell, the hidden panel included');
+  assert.match(html, /<script>boot\(\)<\/script>/); assert.match(html, /theme-color/);
+  assert.throws(() => renderHead('<html><body></body></html>', head), /no <\/head>/);
+  // The site-level JSON-LD of the home page gives way too.
+  assert.doesNotMatch(renderHead(shell.replace('<script>boot()', '<script type=application/ld+json id=siteLd>{"@graph":[]}</script><script>boot()'), head), /siteLd/);
 });

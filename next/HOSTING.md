@@ -78,6 +78,87 @@ back to the site card. `sitemap-sectionals.xml` (09 B4): written by
 copied into the build by `build.mjs --sitemap`, listed in the root
 `sitemap.xml` index.
 
+### Hub pages
+
+`/<base>sectionals/` (every chart location, by chart area),
+`/<base>sectionals/chart/<slug>` (one location: its editions by decade) and
+`/<base>airports/` (the airport pages, by state) are rendered by the same
+Worker from `next/pages/hub-page.mjs` (worklist 19 F1). They are standalone
+documents, not the shell: no canvas, no app script, readable without
+JavaScript, and the crawlable way down from `/` to every edition and airport
+page. `/sectionals`, `/sectionals/chart`, `/sectionals/chart/` and `/airports`
+are 301s to the slashed index; a slashed or mixed-case location is a 301 to
+the lowercase, slashless form (URI-POLICY.md).
+
+The pages are served under the shell's CSP, so everything they load comes from
+`chart-pages.json`: `fontFaces` (the build's three Barlow faces with absolute
+URLs) and `analytics` (the inline snippet exactly as `index.html` carries it,
+so its hash is already in `script-src`; `null` with `--no-analytics`).
+
+The list on `/sectionals/` is the **hub index**, a static asset of the site
+build rather than part of a data release:
+
+```sh
+node scripts/next_hub_index.mjs --charts ~/archive-next-build/prod/next/charts.<hash> \
+  --out ~/archive-next-build/prod/hub-index.json --timeline timeline_data.json
+node next/build.mjs ... --hub-index ~/archive-next-build/prod/hub-index.json
+```
+
+`build.mjs` publishes it as `hub-index.<hash>.json` (immutable) and names it in
+`chart-pages.json` (`hubIndex`); `--check` finds it again through
+`budgets.json`. `--timeline` adds each location's chart area and the editions
+known to be missing; without it the page is an alphabetical list per chart
+type. Rebuild the file whenever the chart index changes. A build without
+`--hub-index` warns, and `/sectionals/` is then a 404; the location hubs read
+`charts.<hash>/<slug>.json` and `/airports/` reads `airports.<hash>/index.json`
+from the data host, so they render either way.
+
+Before a release, check that the hubs link exactly what the sitemaps list
+(offline, in-process, exits non-zero on any difference):
+
+```sh
+node scripts/check_internal_links.mjs --charts <charts.<hash>> --airports <airports.<hash>> \
+  --hub-index <hub-index.json> --sitemap <sitemap-sectionals.xml> --sitemap <sitemap-airports.xml>
+```
+
+### Share cards
+
+A viewer link (`/?date=&lat=&lng=…`) can unfurl with the card and title of the
+chart under its centre on that date instead of the site card (worklist 19 E2,
+`next/pages/view-card.mjs`). The Worker var `VIEW_CARDS` in
+`next/site/wrangler.jsonc` switches it:
+
+| `VIEW_CARDS` | Who gets the chart's head |
+| --- | --- |
+| `off` (default, and any other value) | nobody: `/` is the asset, byte for byte |
+| `bots` | link-preview fetchers only: facebookexternalhit (iMessage previews send it too), Twitterbot, Slackbot, Discordbot, LinkedInBot, WhatsApp, TelegramBot, redditbot, Mastodon, Iframely. Search crawlers are left out |
+| `all` | every GET or HEAD of the shell address that carries `date`, `lat` and `lng` |
+
+For a matching request the Worker finds the pin shard for the point
+(`chart-pages.json` `pins`, written by `build.mjs` from the manifest), takes
+the first chart whose sheet contains it, and serves the shell with that
+edition page's title, description and card. The canonical stays the viewer's
+own address, so no view is indexed; `og:url` is the shared address rebuilt from
+the known parameters, because Facebook and LinkedIn re-scrape whatever `og:url`
+names. There is no JSON-LD, and the body is the shell's. The response carries
+`x-shell-variant: view`, and the service worker never stores such a response
+as the offline shell. Any miss (no chart, no card image, an untiled chart, a
+failing shard, a lookup slower than 300 ms, an exception) serves the shell
+untouched.
+
+It ships `off`. A cold lookup fetches and parses one shard (about 80 KB
+compressed, 430 KB parsed); the last six built shards are kept per isolate.
+Set `bots` once the account is confirmed on Workers Paid (worklist 19 G2). On
+Workers Free the limit is 10 ms CPU and an overrun cannot be caught by the
+Worker itself, so time the parse under `npx wrangler dev --config
+site/wrangler.jsonc` first and leave it `off` if it does not fit. Turning it
+off is the var plus a redeploy. Platforms keep a card once scraped, so check a
+link with an unfurl user agent before posting it anywhere:
+
+```sh
+curl -s -A facebookexternalhit/1.1 'https://archive.aero/?date=1950-01-01&lat=32.8998&lng=-97.0403&zoom=10' | grep -o 'og:image" content="[^"]*'
+```
+
 ## Cache policy
 
 | Resource | Cache-Control | Owner |

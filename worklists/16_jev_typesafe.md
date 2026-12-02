@@ -217,10 +217,14 @@ regex: is this Freeman entry / ATC post / historical-data record *this* airport?
 
 The viewer has no search. A visitor who wants "Boston in 1958" must pan and scrub.
 
-- [ ] W4a. Code first: a gazetteer (151 chart locations + 58 groups with their old
+- [x] W4a. *Superseded 2026-12-01 by worklist 19 item E1:* the viewer's search box
+      (`next/app/search.js`, gazetteer from `scripts/next_build_places.py`: chart
+      locations, airports, towns; a trailing year or decade opens that date; no
+      Freeman entries). Original note: a gazetteer (151 chart locations + 58 groups with their old
       names, airports from `historical-data`, Freeman entries, states), a year/decade
       regex, and a `?date=&lat=&lng=&zoom=` deep link. Most queries never need Jev.
-- [ ] W4b. Jev for the rest, behind `POST /api/find` on the `tiles` Worker (secret
+- [ ] W4b. *Dropped 2026-12-01 (19-E1): the code-only search covers the need; revisit
+      only if "Search used" events show many misses.* Jev for the rest, behind `POST /api/find` on the `tiles` Worker (secret
       via `wrangler secret put TYPESAFE_API_KEY`; the key never reaches the browser):
       `intent` (Choice: go_to_place / place_at_date / oldest_here / newest_here /
       not_a_place), `place` (Choice over the top-10 gazetteer hits + none),

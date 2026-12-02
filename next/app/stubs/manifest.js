@@ -42,3 +42,16 @@ export const airportIndex = {
     ]
   }
 };
+// The stub build's search gazetteer (scripts/next_build_places.py writes the real one; rows as in app/search-core.js).
+export const places = { v: 1, rows: [
+  ['c', 'Test Dallas', 'test_dallas', 'sectional', 32.5, -97, [-99, 30, -95, 35]],
+  ['a', 'Test Field International Airport', 'KTST', 'TX', 32.8471, -96.8518, 3, 1],
+  ['a', 'Addison Airport', 'KADS', 'TX', 32.9686, -96.8364, 2],
+  ['a', 'Fort Worth Meacham International Airport', 'KFTW', 'TX', 32.8198, -97.3624, 2],
+  ['a', 'Sanford Field', '52F', 'TX', 33.05, -97.23, 1],
+  ['p', 'Dallas', '', 'TX', 32.7767, -96.797, 1304379],
+  ['p', 'Fort Worth', '', 'TX', 32.7555, -97.3308, 918915],
+  ['p', 'Sanford', '', 'FL', 28.8029, -81.2695, 61051],
+  ['p', 'Dalhart', '', 'TX', 36.0595, -102.5132, 8447],
+  ['p', 'Columbus', '', 'OH', 39.9612, -82.9988, 905748]
+] };

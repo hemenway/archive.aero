@@ -35,8 +35,13 @@ pages, new collections, redirects — follows this file.
    overwrites the same key — the per-chart PMTiles rule
    (`sectionals/chart/<slug>/<date>`, extension-less), applied site-wide.
 8. **The viewer's query parameters are API.** `?date=&lat=&lng=&zoom=` on `/`
-   are published permalinks (the share panel mints them); the names and
-   semantics are permanent and never repurposed.
+   are published permalinks (the share button mints them, and since 2026-12
+   the address bar shows them as the view changes); the names and semantics
+   are permanent and never repurposed. `pin=<lat>,<lng>` (the inspected
+   point, four decimals each) has been minted with them since the pin
+   inspector shipped and is covered by the same rule. Parameters are
+   additive: a link without `pin` means what it always meant. Place search
+   mints no parameter of its own; a result is an ordinary view.
 
 ## The address plan
 
@@ -46,6 +51,9 @@ pages, new collections, redirects — follows this file.
 | `/about` `/contribute` `/sources` | Site-level documents | live — extensionless canonical since 2026-08-21 |
 | `/atc/…` | ATC History collection (designed canonical space, worklist 08 §A3) | live |
 | `/sectionals/…` | Sectional-chart pages. Edition pages at `/sectionals/chart/<slug>/<date>`, mirroring the R2 artifact key on `data.archive.aero` — the human page and the machine artifact share one identifier on two hosts. Each page's card image is `data.archive.aero/sectionals/chart/<slug>/<date>.jpg` (overwritten in place when re-rendered, rule 7). `sitemap-sectionals.xml` lists the pages (tiled charts only; the rest 404). | minted at the apex 2026-10-12 (built 2026-10-06 in the next shell; worklist 09 B2–B5) |
+| `/sectionals/` | Collection index: every chart location with its year range and edition count, by chart area, each linked to its location hub. Trailing slash (rule 3); `/sectionals`, `/sectionals/chart` and `/sectionals/chart/` are 301s to it. Rendered by the site Worker (`next/pages/hub-page.mjs`). | minted 2026-12-01 (worklist 19 F1) |
+| `/sectionals/chart/<slug>` | Location hub: every edition held for one slug, by decade, each tiled one linked to its edition page. A document, so no trailing slash (rule 2); the slashed and mixed-case forms are 301s. One hub per slug, never merged: slugs are permanent (rule 7) and some pairs overlap in time. A slug with no tiled chart has no hub (404). | minted 2026-12-01 (worklist 19 F1) |
+| `/airports/` | Index of the cross-collection airport space: the airport pages, by state. Trailing slash; `/airports` is a 301 to it. | minted 2026-12-01 (worklist 19 F1) |
 | `/airports/<icao>` | Cross-collection airport pages, lowercase (`/airports/kbos`; uppercase forms 301): the viewer centred on the airport with every chart edition covering it, by decade, linking to the edition pages. Records built by `scripts/next_build_airports.py`, pages rendered by the site Worker, listed in `sitemap-airports.xml`. | minted 2026-10-12 with a 50-airport pilot (worklist 09 B1) |
 | future collections | one new prefix each (e.g. `/tac/`), added to this table when minted | — |
 

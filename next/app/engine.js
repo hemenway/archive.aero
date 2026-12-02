@@ -201,10 +201,6 @@ export class MapController {
     this.resizeObserver.disconnect();
   }
 
-  // The data plane prefetches neighbouring dates itself from the scrub state
-  // passed with each demand; the interface still calls this after a frame.
-  prefetchDates() {}
-
   setPlaying(playing) {
     this.playing = playing;
     this._demandSoon();

@@ -158,9 +158,14 @@ async function initApp() {
   const lngParam = urlParams.get('lng') ?? aside.lng ?? null;
   const zoomParam = urlParams.get('zoom') ?? aside.zoom ?? null;
 
+  // Without ?date= the viewer opens on today's chart. The local date: for a US
+  // evening visitor the UTC date is already tomorrow.
+  const now = new Date();
+  const today = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+
   // Begin data loading before WebGL setup so the network and GPU overlap.
   const dataLoading = createDataPlane({ manifestUrl: __MANIFEST_URL__,
-    startupUrl: __STUBS__ ? undefined : __STARTUP_URL__, date: dateParam,
+    startupUrl: __STUBS__ ? undefined : __STARTUP_URL__, date: dateParam || today,
     earlyFetches: window.__earlyFetches || new Map() });
   dataLoading.catch(() => {}); // reported when awaited below
   updateLoading(40, 'Initializing map...');
@@ -295,15 +300,13 @@ async function initApp() {
   // Clamp an out-of-range ?date= into the covered window so a stale/typo'd
   // date opens to the nearest real frame instead of a blank overlay. Resolved
   // before the timeline exists, so the first frame requested is the one shown.
-  let initialDate = null;
-  if (dateParam) {
-    const t = new Date(dateParam).getTime();
-    if (!isNaN(t)) {
-      const iso = new Date(t).toISOString().slice(0, 10);
-      const { min, max } = manifest.dateBounds;
-      initialDate = min && iso < min ? min : max && iso > max ? max : iso;
-    }
-  }
+  // No date in the address: today, held inside the newest edition's span, so a
+  // wrong device clock cannot open a historical date.
+  const { min, max } = manifest.dateBounds;
+  const t = dateParam ? new Date(dateParam).getTime() : NaN;
+  const iso = isNaN(t) ? today : new Date(t).toISOString().slice(0, 10);
+  const floor = isNaN(t) ? manifest.frames.at(-1) : min;
+  const initialDate = floor && iso < floor ? floor : max && iso > max ? max : iso;
 
   timelineApp = new TimelineApp(mapCtrl, {
     frames: manifest.frames.map((date) => ({ date, id: Utils.formatDateId(date) })),
@@ -331,56 +334,13 @@ async function initApp() {
   mapCtrl.map.on('zoomend', updateZoomDisplay);
   updateZoomDisplay(); // Initial value
 
-  // Location Crosshair Button - Request User's Geolocation
-  const locateBtn = $('locateBtn');
-  locateBtn?.addEventListener('click', () => {
-    if ('geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const lat = position.coords.latitude;
-          const lng = position.coords.longitude;
-          mapCtrl.map.flyTo([lat, lng], 10);
-          Utils.toast('Centered on your location (GPS)');
-        },
-        () => {
-          console.log('GPS failed, trying IP geolocation...');
-          // Fallback to IP Geolocation, capped so a stalled service doesn't
-          // leave the button looking dead with no feedback.
-          Promise.race([
-            fetch('https://get.geojs.io/v1/ip/geo.json').then(response => response.json()),
-            new Promise((_, reject) => setTimeout(() => reject(new Error('ipgeo-timeout')), 4000))
-          ])
-            .then(data => {
-              const lat = parseFloat(data.latitude);
-              const lng = parseFloat(data.longitude);
-              if (isNaN(lat) || isNaN(lng)) throw new Error('bad-ipgeo');
-              mapCtrl.map.flyTo([lat, lng], 10);
-              Utils.toast('Centered on your approximate location (IP)');
-            })
-            .catch(err => {
-              console.error('IP Geolocation error:', err);
-              Utils.toast('Unable to determine location');
-            });
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0
-        }
-      );
-    } else {
-      Utils.toast('Geolocation not supported by your browser');
-    }
-  });
-
-  // Map credits; the airspace sources join them while that layer is drawn.
-  let airspaceLayer = null;
-  const updateAttribution = () => renderAttribution($('mapAttribution'), {
+  // Map credits; install.js adds the airspace sources while that layer is drawn.
+  const credit = (airspace) => renderAttribution($('mapAttribution'), {
     basemap: manifest.hasBasemap,
     airfields: manifest.hasAirfields,
-    airspace: airspaceLayer?.enabled ? dp.airspaceCredits() : []
+    airspace
   });
-  updateAttribution();
+  credit([]);
 
   // A page parked in the back/forward cache (persisted) comes back alive;
   // only a real unload tears the viewer down.
@@ -433,107 +393,9 @@ async function initApp() {
     return;
   }
   if (torn) return;
-  const { PinInspector, AirfieldsLayer, AirspaceLayer, ChartView, AirportView } = cards;
-
-  const pinInspector = new PinInspector(mapCtrl, timelineApp);
-  // One chart alone, at its edition-page address (shares its module with the edition-page Worker).
-  const chartView = new ChartView(mapCtrl, timelineApp, pinInspector, { base: __BASE__, chartsBase: __CHARTS_BASE__, site: __SITE_ORIGIN__ });
-  timelineApp.chartView = chartView;
-  pinInspector.chartView = chartView;
-  const airportView = new AirportView(mapCtrl, timelineApp, chartView, pinInspector, { base: __BASE__, airportsBase: __AIRPORTS_BASE__, site: __SITE_ORIGIN__ });
-  renderer.off('click', rememberPin);
-  mapEl.removeEventListener('keydown', rememberEnter);
-  // Exposed so updateShareUrl can encode the pin.
-  timelineApp.pinInspector = pinInspector;
-
-  const airfieldsLayer = new AirfieldsLayer(mapCtrl, timelineApp);
-  timelineApp.airfieldsLayer = airfieldsLayer;
-  const airfieldsBtn = $('airfieldsBtn');
-  const syncAirfieldsBtn = () => {
-    airfieldsBtn?.setAttribute('aria-pressed', String(airfieldsLayer.enabled));
-  };
-  airfieldsBtn?.addEventListener('click', () => {
-    airfieldsLayer.setEnabled(!airfieldsLayer.enabled);
-    syncAirfieldsBtn();
-  });
-  syncAirfieldsBtn();
-  const afChips = document.querySelectorAll('#afFilterRow .af-chip');
-  const syncAfChips = () => {
-    afChips.forEach((chip) => {
-      const k = chip.dataset.afStatus;
-      chip.setAttribute('aria-pressed', String(!!airfieldsLayer.statusFilter[k]));
-    });
-  };
-  afChips.forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const k = chip.dataset.afStatus;
-      airfieldsLayer.setStatusFilter(k, !airfieldsLayer.statusFilter[k]);
-      syncAfChips();
-    });
-  });
-  syncAfChips();
-
-  airspaceLayer = new AirspaceLayer(mapCtrl, timelineApp, { available: manifest.hasAirspace });
-  timelineApp.airspaceLayer = airspaceLayer;
-  const airspaceBtn = $('airspaceBtn');
-  const syncAirspaceBtn = () => {
-    airspaceBtn?.setAttribute('aria-pressed', String(airspaceLayer.enabled));
-  };
-  airspaceBtn?.addEventListener('click', () => {
-    airspaceLayer.setEnabled(!airspaceLayer.enabled);
-    syncAirspaceBtn();
-  });
-  syncAirspaceBtn();
-  const asChips = document.querySelectorAll('#asFilterRow .af-chip');
-  const syncAsChips = () => {
-    asChips.forEach((chip) => {
-      chip.setAttribute('aria-pressed', String(!!airspaceLayer.filter[chip.dataset.asKey]));
-    });
-  };
-  asChips.forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const k = chip.dataset.asKey;
-      airspaceLayer.setFilter(k, !airspaceLayer.filter[k]);
-      syncAsChips();
-    });
-  });
-  syncAsChips();
-
-  airspaceLayer.onStateChange = updateAttribution;
-  updateAttribution();
-
-  // Restore a shared pin (the one case where the chart inventory loads at
-  // boot rather than on a click).
-  const pinParam = urlParams.get('pin');
-  if (route) {
-    chartView.openRoute(route, { push: false, index: routeIndex, fit: false }).then(ok => { if (!ok) Utils.toast('That chart is not in the archive'); });
-  } else if (airportMatch) {
-    airportView.open({ ident: airportMatch[1] }, { fit: !aside.lat }).then(ok => { if (!ok) Utils.toast('That airport page is not in the archive'); });
-  } else if (queuedPin) pinInspector.setPin(queuedPin.latlng, queuedPin.focus);
-  else if (pinParam) {
-    const [pinLat, pinLng] = pinParam.split(',').map(parseFloat);
-    if (!isNaN(pinLat) && !isNaN(pinLng) && Math.abs(pinLat) <= 90) {
-      pinInspector.setPin({ lat: pinLat, lng: pinLng });
-    }
-  }
-
-  // Follow frame changes: pin list and airfield dots track the timeline.
-  const originalUpdate = timelineApp.update.bind(timelineApp);
-  timelineApp.update = function (index, lazy, selectedDateOverride) {
-    originalUpdate(index, lazy, selectedDateOverride);
-    airportView.onDateChange();
-    const displayDate = this.selectedDate || this.frames[index]?.date;
-    // A pinned list ranks charts in effect on the selected date, so it
-    // follows the timeline (debounced for scrubbing).
-    pinInspector.refreshDebounced();
-    // Airfield dots follow the same timeline (debounced internally).
-    if (displayDate) airfieldsLayer.onDateChanged(displayDate);
-    // Airspace repaints its resident tiles for the new date.
-    if (displayDate) airspaceLayer.onDateChanged(displayDate);
-  };
-  const initialDisplayDate = timelineApp.selectedDate || timelineApp.frames[timelineApp.currentIndex]?.date;
-  airfieldsLayer.init(initialDisplayDate);
-  airspaceLayer.init(initialDisplayDate);
+  // Everything after first paint is wired in the cards chunk (install.js).
+  cards.install({ mapCtrl, timelineApp, dp, renderer, mapEl, manifest, urlParams, route, routeIndex, airportMatch, aside, credit,
+    stopQueue: () => { renderer.off('click', rememberPin); mapEl.removeEventListener('keydown', rememberEnter); return queuedPin; } });
 
   // The offline shell is a convenience; a browser that refuses it still works.
   if ('serviceWorker' in navigator && !__STUBS__) {

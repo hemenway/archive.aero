@@ -4,14 +4,16 @@
   // A zone route, not a custom domain: the apex keeps its DNS record (GitHub Pages behind the
   // Cloudflare proxy), and this Worker runs ahead of it for every request. The shell's own files
   // are static assets here (dist/ is a `node next/build.mjs --base / --outdir next/site/dist`
-  // build, gitignored); the edition pages /sectionals/chart/<slug>/<date> are rendered by
+  // build, gitignored); the edition pages /sectionals/chart/<slug>/<date>, the airport pages
+  // and the hubs (/sectionals/, /sectionals/chart/<slug>, /airports/) are rendered by
   // next/pages/worker.mjs; anything else — /about, /contribute, /sources and /assets/ —
   // is a 404 in the assets and goes on to the origin
   // (ORIGIN_FALLTHROUGH). /atc/* has its own, more specific route (worker-atc) and never reaches
   // this Worker. Rollback: `npx wrangler delete` (or remove the route in the dashboard) and / is
   // the Pages viewer again within seconds; the hashed assets of this build stay reproducible.
   //
-  //   node next/build.mjs --manifest https://data.archive.aero/next/manifest.<hash>.json --base / --outdir next/site/dist --sitemap <sitemap-sectionals.xml>
+  //   node scripts/next_hub_index.mjs --charts <charts.<hash>/> --out <hub-index.json> --timeline timeline_data.json
+  //   node next/build.mjs --manifest https://data.archive.aero/next/manifest.<hash>.json --base / --outdir next/site/dist --sitemap <sitemap-sectionals.xml> --sitemap <sitemap-airports.xml> --hub-index <hub-index.json>
   //   cd next/site && npx wrangler deploy
   "name": "archive-aero-site",
   "account_id": "ad20eec906d1b5a42931b881ed22232f",
@@ -26,8 +28,19 @@
     "binding": "ASSETS",
     // "none": a path the assets do not hold is a bare 404 the Worker turns into an origin fetch.
     "not_found_handling": "none",
+    // true, not a path list: every request reaches the Worker, so /?date=… (the per-view share
+    // cards) and the slashless hub aliases do too. If this is ever narrowed to a list, "/" and
+    // "/sectionals*" and "/airports*" must be on it.
     "run_worker_first": true
   },
-  "vars": { "ORIGIN_FALLTHROUGH": "1" },
+  // VIEW_CARDS: per-view share cards (next/pages/view-card.mjs; next/HOSTING.md "Share cards").
+  //   "off"   a shared viewer link unfurls with the site card (the behaviour before the feature)
+  //   "bots"  link-preview fetchers (Facebook/iMessage, Slack, Discord, X ...) get the card and
+  //           title of the chart under the view; everyone else gets the page untouched
+  //   "all"   every visitor does
+  // Ships "off". Set "bots" once the account is confirmed on Workers Paid (worklist 19 G2):
+  // a cold lookup parses a ~430 KB pin shard, and on Workers Free (10 ms CPU) an overrun
+  // cannot be caught by the Worker's own try/timer.
+  "vars": { "ORIGIN_FALLTHROUGH": "1", "VIEW_CARDS": "off" },
   "observability": { "enabled": true, "head_sampling_rate": 0.1 }
 }

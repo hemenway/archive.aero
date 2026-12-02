@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, ready, view } from './fixtures.mjs';
+import { test, expect, ready, readyExtras, view } from './fixtures.mjs';
 test('boot requests are bounded, early requests adopted, fonts self-hosted, size budgets', async ({ page, guard }) => {
   await page.addInitScript(() => { window.addEventListener('first-chart-paint', () => { window.__paintResources = performance.getEntriesByType('resource').map(r => r.name); }); });
   await ready(page, './');
@@ -67,12 +67,57 @@ test('warning banner follows its 1.5 to 8 second window', async ({ page }) => {
   await page.clock.runFor(6499); await expect(banner).toHaveClass(/visible/);
   await page.clock.runFor(1); await expect(banner).not.toHaveClass(/visible/);
 });
-test('the address bar is left alone while scrubbing; a share link carries the state', async ({ page }) => {
-  await ready(page); const before = page.url();
-  for (let i = 0; i < 6; i++) { await page.locator('#timeSelect').fill(i % 2 ? '1960-01-01' : '1970-01-01'); await page.locator('#timeSelect').dispatchEvent('change'); }
-  expect(page.url()).toBe(before);
+test('the address bar is a permalink of the view once the visitor moves something', async ({ page }) => {
+  await page.addInitScript(() => { window.__replaced = 0; const replace = history.replaceState.bind(history); history.replaceState = (...args) => { window.__replaced++; return replace(...args); }; });
+  // A bare address stays bare: nothing writes it before an interaction.
+  await ready(page, './'); const bare = page.url(); await page.waitForTimeout(1000); expect(page.url()).toBe(bare);
+  await page.locator('#map').focus(); await page.keyboard.press('ArrowRight');
+  await expect.poll(() => page.url()).toMatch(/\/next\/\?date=1970-12-31&lat=-?\d+\.\d{4}&lng=-?\d+\.\d{4}&zoom=[\d.]+$/);
+  // Six date changes in one task are one debounced write, of the last date.
+  const writes = await page.evaluate(() => window.__replaced);
+  await page.evaluate(() => { const field = document.getElementById('timeSelect'); for (let i = 0; i < 6; i++) { field.value = i % 2 ? '1960-01-01' : '1950-01-01'; field.dispatchEvent(new Event('change', { bubbles: true })); } });
+  await expect.poll(() => page.url()).toContain('date=1960-01-01'); expect(await page.evaluate(() => window.__replaced)).toBe(writes + 1);
+  // The pin joins the address and leaves it again.
+  await page.keyboard.press('Enter'); await expect.poll(() => page.url()).toMatch(/&pin=-?\d+\.\d{4},-?\d+\.\d{4}$/);
+  await page.locator('#pinClose').click(); await expect.poll(() => page.url()).not.toContain('pin=');
+  // Share copies the same permalink the address shows.
   await page.locator('#shareBtn').click(); await expect.poll(() => page.evaluate(() => window.__copied)).toContain('date=1960-01-01');
   await expect(page.locator('#toast')).toHaveText('Link copied'); await expect(page.locator('#toast')).toHaveClass(/visible/);
+  await expect.poll(() => page.url()).toBe(await page.evaluate(() => window.__copied));
+  // Reloading the address returns to the same view.
+  const shared = page.url(); await ready(page, shared); await expect(page.locator('#timeSelect')).toHaveValue('1960-01-01');
+});
+test('a chart or airport address is not rewritten by a pan', async ({ page }) => {
+  for (const address of ['/next/airports/ktst', '/next/sectionals/chart/test_dallas/1960-01-01']) {
+    await ready(page, address); await expect(page.locator('#chartView')).toBeVisible();
+    await page.locator('#map').focus(); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(700);
+    expect(new URL(page.url()).pathname).toBe(address); expect(new URL(page.url()).search).toBe('');
+  }
+});
+test('first-visit card: only on the bare address, until it is used or closed', async ({ page }) => {
+  await readyExtras(page, './'); const card = page.locator('#welcome');
+  await expect(card).toBeVisible(); await expect(card).toContainText('Nearly a century of U.S. aeronautical charts');
+  // It sits above the timeline and covers neither the map centre nor the rail.
+  const box = await card.boundingBox(), size = page.viewportSize(), rail = await page.locator('#utilRail').boundingBox(), controls = await page.locator('.controls-card').boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(controls.y); expect(box.y).toBeGreaterThan(size.height / 2);
+  expect(box.x + box.width < rail.x || box.y > rail.y + rail.height).toBe(true);
+  // A start link is handled in place: date, camera, address; the card goes and stays gone.
+  await card.getByRole('link', { name: 'New York, 1950' }).click();
+  await expect(card).toBeHidden(); await expect(page.locator('#timeSelect')).toHaveValue('1950-06-01');
+  await expect.poll(() => page.url()).toMatch(/date=1950-06-01&lat=40\.7000&lng=-74\.0000&zoom=10$/);
+  await readyExtras(page, './'); await expect(card).toBeHidden();
+  // A link to a view never shows it.
+  await page.evaluate(() => localStorage.clear()); await readyExtras(page, './?date=1960-01-01'); await expect(card).toBeHidden();
+  // Using the timeline dismisses it too.
+  await readyExtras(page, './'); await expect(card).toBeVisible(); await page.locator('#nextBtn').click(); await expect(card).toBeHidden();
+  await readyExtras(page, './'); await expect(card).toBeHidden();
+});
+test('first-visit card closes without storage', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage unavailable'); } }); });
+  await readyExtras(page, './'); const card = page.locator('#welcome'); await expect(card).toBeVisible();
+  // By keyboard: focus was inside the card, so it goes to the map (Safari does not focus a clicked button).
+  await page.locator('#welcomeClose').focus(); await page.keyboard.press('Enter'); await expect(card).toBeHidden(); await expect(page.locator('#map')).toBeFocused();
+  await page.reload(); await expect(page.locator('body')).toHaveAttribute('data-extras-ready', 'true'); await expect(card).toBeVisible(); await card.locator('#welcomeClose').click(); await expect(card).toBeHidden();
 });
 test('a failing tile degrades the view instead of ending it', async ({ page }) => {
   const warnings = []; page.on('console', message => { if (message.type() === 'warning') warnings.push(message.text()); });

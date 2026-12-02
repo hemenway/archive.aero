@@ -1,4 +1,4 @@
-import { test, expect, ready, view } from './fixtures.mjs';
+import { test, expect, ready, readyExtras, view } from './fixtures.mjs';
 test('dates, bounds, timeline keys, heat strip and scoped keyboard ownership', async ({ page }) => {
   await ready(page);
   await page.locator('#nextBtn').click(); await expect(page.locator('#timeSelect')).toHaveValue('1970-01-01');
@@ -75,6 +75,49 @@ test('default fits the lower 48 without geolocation; share lat/lng without zoom 
   await ready(page, './?lat=32.7767&lng=-96.797&date=1800-01-01'); await expect(page.locator('#timeSelect')).toHaveValue('1950-01-01');
   await page.locator('#shareBtn').click(); expect(new URL(await page.evaluate(() => window.__copied)).searchParams.get('zoom')).toBe('10');
   await ready(page, './?date=2100-01-01'); await expect(page.locator('#timeSelect')).toHaveValue('1970-12-31');
+});
+test('without a date the viewer opens on today, held inside the newest edition', async ({ page }) => {
+  // setFixedTime fixes Date and leaves timers running (clock.install would stall the boot).
+  // The fixture's newest edition is in effect 1970-01-01 to 1970-12-31.
+  await page.clock.setFixedTime(new Date('1970-06-15T12:00:00')); await ready(page, './'); await expect(page.locator('#timeSelect')).toHaveValue('1970-06-15');
+  await page.clock.setFixedTime(new Date('1955-03-01T12:00:00')); await ready(page, './'); await expect(page.locator('#timeSelect')).toHaveValue('1970-01-01');
+  await page.clock.setFixedTime(new Date('2031-01-01T12:00:00')); await ready(page, './'); await expect(page.locator('#timeSelect')).toHaveValue('1970-12-31');
+  // A date in the address wins over the clock.
+  await ready(page, './?date=1960-01-01'); await expect(page.locator('#timeSelect')).toHaveValue('1960-01-01');
+});
+test('search: an ident or a name flies to the place and drops the pin; nothing is fetched before focus', async ({ page, guard }) => {
+  await readyExtras(page); const input = page.locator('#searchInput'), options = page.locator('#searchResults [role=option]');
+  expect(guard.requests.some(u => /\/places\.[\w-]+\.json$/.test(u))).toBe(false);
+  // "/" from the map opens the field (on a phone, under the header).
+  await page.locator('#map').focus(); await page.keyboard.press('/'); await expect(input).toBeFocused();
+  await expect.poll(() => guard.requests.some(u => /\/places\.[\w-]+\.json$/.test(u))).toBe(true);
+  await input.fill('kads'); await expect(options.first()).toHaveText(/Addison Airport\s*KADS · TX/); await expect(input).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Enter'); await expect(page.locator('#searchResults')).toBeHidden(); await expect(input).toHaveValue('');
+  await expect.poll(() => page.url()).toMatch(/lat=32\.9686&lng=-96\.8364&zoom=11&pin=32\.9686,-96\.8364$/);
+  await expect(page.locator('#pinPanel')).toHaveClass(/visible/);
+  // Arrow keys choose; a year after the name opens that year.
+  await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('fort 1955');
+  await expect(options).toHaveText([/^Fort Worth\s*TX$/, /^Fort Worth Meacham International Airport/]);
+  await page.keyboard.press('ArrowDown'); await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true'); await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter'); await expect(page.locator('#timeSelect')).toHaveValue('1955-07-01');
+  await expect.poll(() => page.url()).toContain('date=1955-07-01&lat=32.7555&lng=-97.3308&zoom=10');
+  // Nothing found says so; Escape gives the map its focus back.
+  await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('zzzz'); await expect(page.locator('#searchResults')).toHaveText('No place or airport by that name');
+  await page.keyboard.press('Escape'); await expect(page.locator('#searchResults')).toBeHidden(); await expect(page.locator('#map')).toBeFocused();
+  // Typing in the field never triggers the map's character shortcuts.
+  await page.keyboard.press('/'); await input.fill('s'); await expect(page.locator('#toast')).not.toHaveClass(/visible/);
+});
+test('search: an airport with a page opens it, a chart location fits its sheet, the rail button opens the box on a phone', async ({ page }) => {
+  await readyExtras(page); const input = page.locator('#searchInput');
+  await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('test field');
+  await page.locator('#searchResults [role=option]').first().click();
+  await expect(page.locator('#chartView .cv-title')).toHaveText('Test Field International Airport'); expect(new URL(page.url()).pathname).toBe('/next/airports/ktst');
+  await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('test dallas'); await page.keyboard.press('Enter');
+  await expect(page.locator('#chartView')).toBeHidden(); await expect.poll(() => new URL(page.url()).pathname).toBe('/next/');
+  await page.setViewportSize({ width: 375, height: 700 });
+  await expect(page.locator('#searchBox')).toBeHidden(); await page.locator('#searchBtn').click(); await expect(input).toBeFocused();
+  await input.fill('dallas'); await expect(page.locator('#searchResults [role=option]').first()).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(page.locator('#searchBox')).toBeHidden();
 });
 test('modal traps focus, restores it and Escape closes one surface', async ({ page }) => {
   await ready(page); await page.locator('#map').focus(); await page.keyboard.press('Enter'); await expect(page.locator('#pinLoc')).toHaveText('Test Dallas');

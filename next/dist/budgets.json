@@ -8,15 +8,17 @@
   "manifestGzip": 390,
   "manifestBudget": 98304,
   "sitemaps": [],
+  "places": "places.d071ff7e0c30.json",
+  "hubIndex": "hub-index.b68829038cfc.json",
   "bytes": {
-    "criticalJS": 19529,
-    "css": 8429,
-    "cssRaw": 41175,
-    "html": 19575,
-    "htmlGzip": 6050,
+    "criticalJS": 17722,
+    "css": 8768,
+    "cssRaw": 43192,
+    "html": 22764,
+    "htmlGzip": 6783,
     "worker": 345,
     "inlineBoot": 1520,
-    "lazyJS": 9988,
+    "lazyJS": 15329,
     "fonts": 57388
   },
   "limits": {
@@ -27,10 +29,11 @@
   "assets": [
     "/next/index.html",
     "/next/worker.PSVLAI42.js",
-    "/next/app.MY476SLY.js",
-    "/next/chunk.4T3X75WQ.js",
+    "/next/app.MGISHE6M.js",
+    "/next/chunk.PPJRXOZ5.js",
+    "/next/chunk.HIZINQU3.js",
     "/next/chunk.MIWC5OF2.js",
-    "/next/styles.415f9e39dbfa.css",
+    "/next/styles.27cf84876d14.css",
     "/next/startup.387981252bad.json",
     "/next/manifest.64da7a610d01.json"
   ]

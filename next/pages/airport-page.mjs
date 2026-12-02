@@ -10,7 +10,7 @@
 //   { ident, icao, iata, name, city, region, lat, lon, elev_ft, first, last, editions, tiled,
 //     decades: [{decade, editions, tiled, first, last}],
 //     charts: [{slug, name, type, d, e, ed, tiled, og?}] }   // sorted by d
-import { chartPath, editionLabel, escapeHtml, longDate, monthYear, shortMonthYear, renderPage } from './chart-page.mjs';
+import { breadcrumbList, chartPath, editionLabel, escapeHtml, longDate, monthYear, shortMonthYear, renderPage } from './chart-page.mjs';
 
 export const AIRPORT_PREFIX = 'airports/';
 const IDENT = /^[a-z0-9]{3,4}$/;
@@ -79,7 +79,8 @@ export function panelHtml(model, { base = '/', site = '' } = {}) {
       : `<li><span class="pin-unavailable">${escapeHtml(label(c))} · not yet tiled</span></li>`).join('');
     return `<li><details class="ap-decade"${g.decade === latestDecade ? ' open' : ''}><summary>${escapeHtml(g.decade)}s <span class="cv-pos">${escapeHtml(g.editions)} edition${g.editions === 1 ? '' : 's'}</span></summary><ul class="cv-list">${items}</ul></details></li>`;
   }).join('');
-  return `<div class="cv-head"><span class="cv-kicker">Airport</span><button class="pin-close" type="button" data-ap="exit" aria-label="Close airport panel">&times;</button></div>`
+  // The kicker is the way up to the airports index: a plain link (no data-ap-*), left to the browser.
+  return `<div class="cv-head"><span class="cv-kicker"><a href="${escapeHtml(base + AIRPORT_PREFIX)}">Airports</a></span><button class="pin-close" type="button" data-ap="exit" aria-label="Close airport panel">&times;</button></div>`
     + `<h1 class="cv-title">${escapeHtml(model.name)}</h1>`
     + `<p class="cv-meta"><span class="chart-badge sectional">${escapeHtml(model.icao)}</span>${model.iata ? ` <span>${escapeHtml(model.iata)}</span>` : ''}${model.place ? ` <span>${escapeHtml(model.place)}</span>` : ''}</p>`
     + `<p class="cv-dates">${escapeHtml(model.editions)} chart edition${model.editions === 1 ? '' : 's'}, ${escapeHtml(monthYear(model.first))} – ${escapeHtml(monthYear(model.last))}</p>`
@@ -103,6 +104,9 @@ export function jsonLd(model, { canonical, site, image }) {
     isPartOf: { '@type': 'Collection', name: 'archive.aero historical aeronautical charts', url: site + '/' },
     publisher: { '@type': 'Organization', name: 'archive.aero', url: site + '/' }
   };
+  // The trail is read off the canonical (…/airports/<ident>): the index is its directory, the viewer the one above.
+  const at = typeof canonical === 'string' ? canonical.lastIndexOf(`/${AIRPORT_PREFIX}${model.ident}`) : -1;
+  if (at >= 0) data.breadcrumb = breadcrumbList([['archive.aero', canonical.slice(0, at + 1)], ['Airports', canonical.slice(0, at + 1) + AIRPORT_PREFIX], [model.name, canonical]]);
   if (image) data.image = image;
   return data;
 }
@@ -123,7 +127,7 @@ export function headTags(model, { canonical, site, image, imageAlt, robots = nul
     m('name', 'twitter:card', 'summary_large_image'), m('name', 'twitter:title', model.title), m('name', 'twitter:description', model.description)
   ];
   if (image) tags.push(m('property', 'og:image', image), m('property', 'og:image:width', '1200'), m('property', 'og:image:height', '630'), m('property', 'og:image:alt', imageAlt || airportCardAlt(model)), m('name', 'twitter:image', image));
-  if (robots) tags.push(m('name', 'robots', robots));
+  tags.push(m('name', 'robots', robots || 'max-image-preview:large'));
   tags.push(`<script type="application/ld+json">${JSON.stringify(jsonLd(model, { canonical, site, image })).replaceAll('<', '\\u003c')}</script>`);
   return tags.join('');
 }

@@ -80,55 +80,16 @@ export class TimelineApp {
       }
       if (e.key === 's' || e.key === 'S') {
         e.preventDefault();
-        this.copyShareLink();
+        this.copyShareLink?.();
       }
       if (e.key === '?') {
         e.preventDefault();
-        this.showShortcuts();
+        this.showShortcuts?.();
       }
     });
   }
 
   initControls() {
-    // Help button
-    document.getElementById('helpBtn')?.addEventListener('click', () => {
-      this.showShortcuts();
-    });
-
-    document.getElementById('closeShortcuts')?.addEventListener('click', () => {
-      this.hideShortcuts();
-    });
-
-    document.getElementById('shortcutsOverlay')?.addEventListener('click', (e) => {
-      if (e.target.id === 'shortcutsOverlay') {
-        this.hideShortcuts();
-      }
-    });
-
-    document.getElementById('shortcutsOverlay')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        this.hideShortcuts();
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      const dialog = e.currentTarget.querySelector('[role="dialog"]');
-      const focusable = Array.from(dialog?.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      ) || []).filter(el => !el.hidden);
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    });
-
     // Fullscreen button
     document.getElementById('fullscreenBtn')?.addEventListener('click', () => {
       Utils.toggleFullscreen();
@@ -188,7 +149,7 @@ export class TimelineApp {
     });
 
     document.getElementById('shareBtn')?.addEventListener('click', () => {
-      this.copyShareLink();
+      this.copyShareLink?.();
     });
 
     // Play button
@@ -223,84 +184,6 @@ export class TimelineApp {
     if (document.getElementById('toolsPanel')?.contains(document.activeElement)) toolsBtn?.focus();
     toolsControl?.classList.remove('open');
     toolsBtn?.setAttribute('aria-expanded', 'false');
-  }
-
-  showShortcuts() {
-    const overlay = document.getElementById('shortcutsOverlay');
-    if (!overlay || overlay.classList.contains('visible')) return;
-    this._shortcutsOpener = document.activeElement;
-    if (this.isPlaying) this.togglePlay();
-    this.hideAllPanels();
-    overlay?.classList.add('visible');
-    overlay?.setAttribute('aria-hidden', 'false');
-    // Keep virtual and keyboard focus inside the modal. Save only elements
-    // changed here so an existing inert state is never accidentally removed.
-    this._shortcutsInerted = [];
-    for (const child of document.body.children) {
-      if (child === overlay || child.tagName === 'SCRIPT' || child.inert) continue;
-      child.inert = true;
-      this._shortcutsInerted.push(child);
-    }
-    // Move focus into the dialog so keyboard/AT users land on it (and can Esc).
-    document.getElementById('closeShortcuts')?.focus();
-  }
-
-  hideShortcuts() {
-    const overlay = document.getElementById('shortcutsOverlay');
-    if (!overlay?.classList.contains('visible')) return;
-    for (const child of this._shortcutsInerted || []) child.inert = false;
-    this._shortcutsInerted = [];
-    // Restore focus to whatever opened the dialog.
-    if (this._shortcutsOpener && typeof this._shortcutsOpener.focus === 'function') {
-      this._shortcutsOpener.focus();
-    }
-    this._shortcutsOpener = null;
-    overlay.classList.remove('visible');
-    overlay.setAttribute('aria-hidden', 'true');
-  }
-
-  updateShareUrl() {
-    // In chart view the link is the edition page (the date is the chart's).
-    if (this.chartView?.active) return this.chartView.shareUrl();
-    const selectedDate = this.selectedDate || this.frames[this.currentIndex]?.date;
-    const center = this.mapCtrl.map.getCenter();
-    // The renderer zooms continuously; share at most two decimals ("8", "8.25").
-    const zoom = parseFloat(this.mapCtrl.map.getZoom().toFixed(2));
-    // Longitude back into ±180 for a view panned across the antimeridian.
-    const lng = ((center.lng + 180) % 360 + 360) % 360 - 180;
-    // The viewer's own address is the shell base: in chart view the pathname is the edition page.
-    let url = `${window.location.origin}${__BASE__}?date=${selectedDate}&lat=${center.lat.toFixed(4)}&lng=${lng.toFixed(4)}&zoom=${zoom}`;
-    const pin = this.pinInspector?.latlng;
-    if (pin) url += `&pin=${pin.lat.toFixed(4)},${pin.lng.toFixed(4)}`;
-    return url;
-  }
-
-  async copyShareLink(url = this.updateShareUrl()) {
-    try {
-      await navigator.clipboard.writeText(url);
-      Utils.toast('Link copied');
-    } catch (err) {
-      // Clipboard API can be unavailable (insecure context, old browsers).
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = url;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        ta.setSelectionRange(0, ta.value.length);
-        const ok = document.execCommand('copy');
-        ta.remove();
-        if (ok) {
-          Utils.toast('Link copied');
-        } else {
-          window.prompt('Copy this link:', url);
-        }
-      } catch (fallbackErr) {
-        window.prompt('Copy this link:', url);
-      }
-    }
   }
 
   togglePlay() {
@@ -498,7 +381,6 @@ export class TimelineApp {
     } else {
       window.addEventListener('resize', () => this.paintHeatStrip());
     }
-    this.initCoverageTip();
     this.updateCoverageLabel();
   }
 
@@ -555,30 +437,6 @@ export class TimelineApp {
         document.getElementById('timelineStatus').textContent = `${dateText}${coverage}`;
       }, 250);
     }
-  }
-
-  initCoverageTip() {
-    const tip = this.ui.trackTip;
-    const wrap = this.ui.track;
-    if (!tip || !wrap) return;
-    wrap.addEventListener('mousemove', (e) => {
-      const r = wrap.getBoundingClientRect();
-      const pct = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-      const t = this.minTime + pct * (this.maxTime - this.minTime);
-      const [count, covPct] = this.coverageAt(t);
-      const label = new Date(t).toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
-      tip.style.display = 'block';
-      tip.style.left = `${pct * 100}%`;
-      // Built as nodes rather than innerHTML: the page's CSP forbids nothing
-      // here, but text stays text.
-      const bold = document.createElement('b');
-      bold.textContent = label;
-      const cov = document.createElement('span');
-      cov.className = 'tip-cov';
-      cov.textContent = this.coverageText(count, covPct);
-      tip.replaceChildren(bold, document.createElement('br'), cov);
-    });
-    wrap.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
   }
 
   paintHeatStrip() {

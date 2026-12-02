@@ -6,3 +6,4 @@ export { AirfieldsLayer } from './airfields.js';
 export { AirspaceLayer } from './airspace.js';
 export { ChartView } from './chartview.js';
 export { AirportView } from './airportview.js';
+export { install } from './install.js';

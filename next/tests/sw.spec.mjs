@@ -24,3 +24,16 @@ test('service worker precaches the shell and manifest, cleans old versions and e
   await expect(page.locator('#menuToggle')).toBeVisible(); await page.locator('#menuToggle').click(); await expect(page.locator('#siteMenu')).toBeVisible();
   await context.setOffline(false);
 });
+test('a shell served under another head (x-shell-variant) is shown but never becomes the offline shell', async ({ page }) => {
+  await ready(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  // The stub server answers ?__testVariant with the shell under a different title and the variant header,
+  // as the page Worker does for a per-view share card. The page itself is delivered.
+  await page.goto('./?__testVariant=1', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveTitle('Variant head');
+  // An outage on the next navigation falls back to the cached shell: the plain one, not the variant.
+  await page.goto('./?__testOffline=1', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#menuToggle')).toBeVisible();
+  await expect(page).toHaveTitle(/archive.aero/); await expect(page).not.toHaveTitle('Variant head');
+});

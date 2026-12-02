@@ -25,7 +25,10 @@ self.addEventListener('fetch', event => {
         // cached page would pin returning visitors to it forever. 410 also unregisters.
         if (response.type === 'opaqueredirect' || response.redirected || response.status === 404 || response.status === 410) { if (response.status === 410) await self.registration.unregister(); return response; }
         if (!response.ok) throw new Error('Navigation unavailable');
-        await cache.put(SHELL, response.clone()); return response;
+        // A shell served under another head (x-shell-variant: a per-view share card, next/pages/worker.mjs) is
+        // shown but never kept: the offline shell is always the plain one.
+        if (!response.headers.has('x-shell-variant')) await cache.put(SHELL, response.clone());
+        return response;
       }
       catch {
         // The precached copy may have been reached through a redirect (Cloudflare's default

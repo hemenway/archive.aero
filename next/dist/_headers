@@ -3,13 +3,15 @@
   X-Content-Type-Options: nosniff
 /next/worker.PSVLAI42.js
   Cache-Control: public, max-age=31536000, immutable
-/next/app.MY476SLY.js
+/next/app.MGISHE6M.js
   Cache-Control: public, max-age=31536000, immutable
-/next/chunk.4T3X75WQ.js
+/next/chunk.PPJRXOZ5.js
+  Cache-Control: public, max-age=31536000, immutable
+/next/chunk.HIZINQU3.js
   Cache-Control: public, max-age=31536000, immutable
 /next/chunk.MIWC5OF2.js
   Cache-Control: public, max-age=31536000, immutable
-/next/styles.415f9e39dbfa.css
+/next/styles.27cf84876d14.css
   Cache-Control: public, max-age=31536000, immutable
 /next/fonts/*
   Cache-Control: public, max-age=31536000, immutable
@@ -18,6 +20,10 @@
 /next/startup/*
   Cache-Control: public, max-age=31536000, immutable
 /next/manifest.*.json
+  Cache-Control: public, max-age=31536000, immutable
+/next/places.*.json
+  Cache-Control: public, max-age=31536000, immutable
+/next/hub-index.*.json
   Cache-Control: public, max-age=31536000, immutable
 /next/chart-pages.json
   Cache-Control: no-cache

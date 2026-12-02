@@ -36,7 +36,7 @@ test('View alone opens the chart view at the edition address; links, back, share
   await panel.getByRole('button', { name: 'Show all charts' }).click();
   await expect(panel).toBeHidden(); await expect(page.locator('#soloBar')).toBeHidden();
   await expect(page).toHaveURL(url => url.pathname === '/next/' && url.searchParams.get('date') === '1960-01-01' && url.searchParams.has('zoom'));
-  await expect(page).toHaveTitle(/archive.aero - Historical/);
+  await expect(page).toHaveTitle(/^Historical sectional charts, 1930 to today/);
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://archive.aero/');
 });
 
@@ -67,4 +67,29 @@ test('a shared view on an edition address is kept; an untiled date says so', asy
   await ready(page, '/next/sectionals/chart/test_dallas/1970-01-01');
   await expect(page.locator('#toast')).toHaveText('That chart is not in the archive');
   await expect(page.locator('#chartView')).toBeHidden(); await expect(page.locator('#timeSelect')).toHaveValue('1970-01-01');
+});
+
+test('the panel kicker links up to the location hub and the chart list; the hub links back down', async ({ page }) => {
+  await ready(page, PAGE);
+  const kicker = page.locator('#chartView .cv-kicker');
+  await expect(kicker).toHaveText('Sectional charts / Test Dallas');
+  await expect(kicker.locator('a').first()).toHaveAttribute('href', '/next/sectionals/');
+  // Plain links: the shell does not intercept them, so this is a navigation to a server-rendered page.
+  await kicker.getByRole('link', { name: 'Test Dallas' }).click();
+  await expect(page).toHaveURL(url => url.pathname === '/next/sectionals/chart/test_dallas');
+  await expect(page.locator('h1')).toHaveText('Test Dallas sectional charts, 1950 to 1970');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'http://127.0.0.1:4183/next/sectionals/chart/test_dallas');
+  // The two tiled editions are links; the untiled 1970 one is text.
+  await expect(page.locator('.eds a')).toHaveCount(2);
+  await expect(page.locator('.eds li.meta')).toContainText('not yet tiled');
+  await page.locator('.crumbs').getByRole('link', { name: 'Sectional charts' }).click();
+  await expect(page).toHaveURL(url => url.pathname === '/next/sectionals/');
+  await expect(page.locator('h1')).toHaveText('Sectional charts by location');
+  await page.locator('main').getByRole('link', { name: 'Test Dallas', exact: true }).click();
+  await expect(page).toHaveURL(url => url.pathname === '/next/sectionals/chart/test_dallas');
+  // Down again: an edition link is the edition page, which boots the viewer on that chart.
+  await page.locator('.eds a').nth(1).click();
+  await expect(page).toHaveURL(url => url.pathname === PAGE);
+  await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#chartView .cv-title')).toHaveText('Test Dallas');
 });

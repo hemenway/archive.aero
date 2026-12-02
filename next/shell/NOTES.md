@@ -121,6 +121,32 @@ move while the app rewrite lands):
 | Complete executable boot script, uncompressed | 1,366 | 1,536 |
 | Fonts, three woff2 files (no budget) | 67,568 | — |
 
+The table is the stub build. The real build (Node 26, manifest `6e6525010d79`,
+2026-12-01) has 49,310 bytes of critical JS against the 51,200 limit, after the
+post-paint wiring moved out of the entry: it was 51,095 before. The build
+prints `headroom` and warns under 512 bytes. The placement rule that keeps it
+there: `app/main.js` and its static imports are the first-paint path and gain
+nothing; code an existing control needs straight after paint goes in
+`app/install.js` (the cards chunk: locate, shortcuts dialog, share link,
+address sync); features that can wait for idle go in `app/extras.js` (a second
+lazy chunk: the first-visit card, search). Until the cards chunk arrives, about
+a second after first paint, `?`, `S` and the share button do nothing.
+
+The address bar is a permalink of the view (`install.js`, `syncUrl`): written
+with `replaceState` through one 400 ms debounce after a map move, a timeline
+change or a pin change, never during playback, and never on a chart or airport
+address. A bare address stays bare until the visitor moves something.
+
+Search reads one static file, `places.<hash>.json` (`--places`, built by
+`scripts/next_build_places.py`): 156 chart locations, 5,305 airports and
+35,229 places on 2026-12-01, 1.9 MB and 556 KB gzip against a 600 KB build
+limit. The places are the Census Bureau's (every incorporated place and CDP,
+the New England towns, the New York boroughs) ranked by population, which is
+why the file is twice the first cut's 267 KB; place coordinates carry two
+decimals and populations two significant figures to keep it there. It is
+fetched the first time the field is focused and is not precached by the
+service worker.
+
 Metadata is in a separate `application/json` script, not executable JavaScript.
 `dist/budgets.json` records the reproducible measurements. HTML uses the stricter
 uncompressed interpretation of its budget. About 16.6 KB of it is the production

@@ -95,6 +95,8 @@ Visibility at year Y with the status filter S, exactly as today's `AirfieldsLaye
 
 - One file per location slug at `{fileBase}{charts.base}{slug}.json`, where the slug is the location segment of the per-chart artifact key (`chart/<slug>/<date>[-half]`): `{ slug, names, ref, type, bbox, am, charts }`. `names` lists the catalog locations sharing the slug (first is the display name), `type` is `sectional`, `tac` or `wac`, `bbox` the footprint `[w, s, e, n]` or `null`, `am` true for an antimeridian-crossing footprint. `charts` is every edition held, sorted by start date, one record per `(d, e)`, in the C5 chart shape (`pm`/`pmz`/`pmb` only for tiled charts).
 - It names the edition pages: `/sectionals/chart/{slug}/{d}` exists exactly for the records with `pm` (URI-POLICY.md; worklist 09 B2). Built by `scripts/next_build_overlays.py`; read by `next/pages/chart-page.mjs` (shared by the shell and the edition-page Worker).
+- The location hub `/sectionals/chart/{slug}` (added 2026-12-01, worklist 19 F1) is rendered from the same file. Two records that differ only in `e` share one edition-page address, so the hubs count and link editions by `d`.
+- The list of all slugs that `/sectionals/` shows is **not** in this folder and not in the manifest. It is the hub index, `{ v: 1, rows: [{ slug, name, type, first, last, tiled, total, group?, missing? }] }`, built from this folder by `scripts/next_hub_index.mjs` (`next/pages/hub-index.mjs`) and published by `build.mjs --hub-index` as a static asset of the site build, so a data release needs no change for it. `index.json` is reserved in this folder: no slug may take that name, and readers that glob the folder skip it.
 
 ### C6. Shared types
 

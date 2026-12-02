@@ -28,3 +28,19 @@ export const airport = {
     { slug: 'boston', name: 'Boston', type: 'sectional', d: '1970-01-01', e: '1970-07-01', ed: '33', tiled: false }
   ]
 };
+
+// A pin shard (C5 shape, next/dataplane/pins.js) holding the fixture location, for the per-view share cards.
+export const pinShard = {
+  locations: { Boston: { era: 'old', ref: 'sectional/boston', charts: index.charts } },
+  rings: { 'sectional/boston': [[[-73.5, 40], [-66.9, 40], [-66.9, 44.1], [-73.5, 44.1]]] }
+};
+
+// The fixture location with a card image on every tiled edition, as a released chart index has.
+export const indexWithCards = { ...index, charts: index.charts.map(c => c.pm ? { ...c, og: `sectionals/chart/boston/${c.d}.jpg` } : c) };
+
+// Summaries as airports.<hash>/index.json lists them (scripts/next_build_airports.py): the record without its charts.
+export const airportList = [
+  { ident: 'kbos', icao: 'KBOS', iata: 'BOS', name: 'Boston Logan International Airport', city: 'Boston', region: 'US-MA', lat: 42.3643, lon: -71.0052, first: '1933-03-01', last: '1970-01-01', editions: 5, tiled: 4 },
+  { ident: 'katl', icao: 'KATL', iata: 'ATL', name: 'Hartsfield Jackson Atlanta International Airport', city: 'Atlanta', region: 'US-GA', lat: 33.6367, lon: -84.4281, first: '1933-04-01', last: '2026-10-29', editions: 115, tiled: 111 },
+  { ident: 'kbed', icao: 'KBED', iata: null, name: 'Laurence G Hanscom Field', city: 'Bedford', region: 'US-MA', lat: 42.47, lon: -71.289, first: '1953-06-01', last: '1953-06-01', editions: 1, tiled: 1 }
+];

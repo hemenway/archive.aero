@@ -192,15 +192,33 @@ Upload cards to `r2:charts/sectionals/`; upload the new pins, charts, airports
 folders and manifest to `r2:charts-beta/next/`. Upload data **before** the shell.
 Then rebuild with the emitted manifest name (the current example follows):
 
+Since 2026-12-01 (worklist 19, items E1 and F1) the shell build also takes two
+files made from the same data folders: the search gazetteer and the hub index
+behind `/sectionals/`. A build without `--places` ships with search switched
+off; one without `--hub-index` leaves `/sectionals/` a 404. Build them first,
+and run the link check before deploying (it fails unless the hub pages link
+every URL in both sitemaps). The gazetteer reads the Census place files in
+`historical-data/census/` (gitignored; `historical-data/README.md` lists the
+four files and where they came from) and stops if one is missing:
+
 ```bash
-node next/build.mjs --manifest https://data.archive.aero/next/manifest.3399e551dd77.json --manifest-file ~/archive-next-build/prod/next/manifest.3399e551dd77.json --base / --outdir next/site/dist --sitemap ~/archive-next-build/prod/next/sitemap-sectionals.xml --sitemap ~/archive-next-build/prod/next/sitemap-airports.xml
+~/venv/bin/python scripts/next_build_places.py --charts ~/archive-next-build/prod/next/charts.<hash> --airport-pages ~/archive-next-build/prod/next/airports.<hash>/index.json --out ~/archive-next-build/prod/next/places.json
+node scripts/next_hub_index.mjs --charts ~/archive-next-build/prod/next/charts.<hash> --timeline timeline_data.json --out ~/archive-next-build/prod/next/hub-index.json
+node scripts/check_internal_links.mjs --charts ~/archive-next-build/prod/next/charts.<hash> --airports ~/archive-next-build/prod/next/airports.<hash> --hub-index ~/archive-next-build/prod/next/hub-index.json --sitemap ~/archive-next-build/prod/next/sitemap-sectionals.xml --sitemap ~/archive-next-build/prod/next/sitemap-airports.xml
+```
+
+```bash
+node next/build.mjs --manifest https://data.archive.aero/next/manifest.3399e551dd77.json --manifest-file ~/archive-next-build/prod/next/manifest.3399e551dd77.json --base / --outdir next/site/dist --sitemap ~/archive-next-build/prod/next/sitemap-sectionals.xml --sitemap ~/archive-next-build/prod/next/sitemap-airports.xml --places ~/archive-next-build/prod/next/places.json --hub-index ~/archive-next-build/prod/next/hub-index.json
 cd next
 npm ci --ignore-scripts
 npm run deploy:site
 ```
 
-The real build is 51,087 bytes of critical gzipped JavaScript against a 51,200
-byte budget. New shell functionality belongs in the lazy cards chunk.
+The real build is 49,310 bytes of critical gzipped JavaScript against a 51,200
+byte budget (2026-12-01, after worklist 19 item D1 moved the post-paint wiring
+out of the entry; it was 51,095). New shell functionality belongs in the lazy
+chunks: `next/app/install.js` for what a control needs straight after paint,
+`next/app/extras.js` for features. See `next/shell/NOTES.md`.
 
 ## Permanent chart refresh
 

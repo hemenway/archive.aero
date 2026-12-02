@@ -25,15 +25,15 @@ test('an airport address boots centred on the airport with its editions; links, 
   await panel.locator('.ap-decade').nth(1).locator('summary').click();
   await panel.locator('a[data-ap-chart="test_dallas/1960-01-01"]').click();
   await expect(page).toHaveURL(url => url.pathname === '/next/sectionals/chart/test_dallas/1960-01-01');
-  await expect(panel.locator('.cv-kicker')).toHaveText('Chart view');
+  await expect(panel.locator('.cv-kicker')).toHaveText('Sectional charts / Test Dallas');
   await page.goBack();
   await expect(page).toHaveURL(url => url.pathname === PAGE);
-  await expect(panel.locator('.cv-kicker')).toHaveText('Airport');
+  await expect(panel.locator('.cv-kicker')).toHaveText('Airports');
   // Leaving by the panel: the viewer's permalink.
   await panel.getByRole('button', { name: 'Show all charts' }).click();
   await expect(panel).toBeHidden();
   await expect(page).toHaveURL(url => url.pathname === '/next/' && url.searchParams.has('date'));
-  await expect(page).toHaveTitle(/archive.aero - Historical/);
+  await expect(page).toHaveTitle(/^Historical sectional charts, 1930 to today/);
 });
 
 test('a timeline step leaves the airport page; an unknown airport is a toast', async ({ page }) => {
@@ -54,4 +54,16 @@ test('Escape inside the airport panel closes it', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(page).toHaveURL(url => url.pathname === '/next/' && url.searchParams.has('date'));
+});
+
+test('the airport kicker links up to the airports index, which links back down', async ({ page }) => {
+  await ready(page, PAGE);
+  await page.locator('#chartView .cv-kicker a').click();
+  await expect(page).toHaveURL(url => url.pathname === '/next/airports/');
+  await expect(page.locator('h1')).toHaveText('Airports');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'http://127.0.0.1:4183/next/airports/');
+  await expect(page.getByRole('link', { name: 'Test Field International Airport' })).toHaveAttribute('href', PAGE);
+  // The slashless form is an alias: one redirect to the index.
+  const alias = await page.request.get('/next/airports', { maxRedirects: 0 });
+  expect(alias.status()).toBe(301); expect(alias.headers().location).toBe('/next/airports/');
 });

@@ -4,24 +4,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>archive.aero - Historical Aeronautical Chart Viewer</title>
+  <title>Historical sectional charts, 1930 to today · archive.aero</title>
   <meta name="description"
-    content="Explore historical aeronautical charts and sectional maps on archive.aero. See how U.S. aviation charts have evolved over time with an interactive timeline viewer." />
+    content="Every U.S. sectional aeronautical chart we can find, from the 1930 Coast and Geodetic Survey sheets to the current FAA editions, on one map with a timeline. Free." />
+  <meta name="robots" content="max-image-preview:large" />
   <link rel="canonical" href="https://archive.aero/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="archive.aero" />
-  <meta property="og:title" content="archive.aero — Historical Aeronautical Chart Viewer" />
+  <meta property="og:title" content="Historical sectional charts, 1930 to today" />
   <meta property="og:description"
-    content="Explore historical FAA sectional charts on an interactive timeline. See how U.S. aviation charts have evolved over time." />
+    content="Every U.S. sectional aeronautical chart we can find, from the 1930 Coast and Geodetic Survey sheets to the current FAA editions, on one map with a timeline. Free." />
   <meta property="og:url" content="https://archive.aero/" />
   <meta property="og:image" content="https://archive.aero/social-card.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="A 1950 FAA sectional chart of New York City in the archive.aero timeline viewer" />
+  <meta property="og:image:alt" content="A 1950 sectional chart of New York City in the archive.aero timeline viewer" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="archive.aero — Historical Aeronautical Chart Viewer" />
+  <meta name="twitter:title" content="Historical sectional charts, 1930 to today" />
   <meta name="twitter:description"
-    content="Explore historical FAA sectional charts on an interactive timeline viewer." />
+    content="Every U.S. sectional aeronautical chart we can find, from the 1930 Coast and Geodetic Survey sheets to the current FAA editions, on one map with a timeline. Free." />
   <meta name="twitter:image" content="https://archive.aero/social-card.jpg" />
   <meta name="theme-color" content="#0a0e12" />
   <link rel="icon"
@@ -76,12 +77,13 @@
       </svg>
     </div>
     <div class="loading-title">archive.aero</div>
+    <div class="loading-tagline">Nearly a century of U.S. aeronautical charts, scrubbable like a time machine.</div>
     <div class="loading-progress">
       <div class="loading-progress-bar" id="loadingProgressBar"></div>
     </div>
     <div class="loading-status" id="loadingStatus">Initializing...</div>
     <noscript>
-      <p class="loading-noscript">The chart viewer needs JavaScript. <a href="/about">About the archive</a></p>
+      <p class="loading-noscript">The chart viewer needs JavaScript. <a href="/sectionals/">Charts by location</a> · <a href="/airports/">Airports</a> · <a href="/about">About the archive</a></p>
     </noscript>
   </div>
 
@@ -90,7 +92,7 @@
     <div class="shortcuts-content" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
       <h2 id="shortcutsTitle">Keyboard Shortcuts</h2>
       <p>Focus the map to pan with arrow keys, zoom with +/−, or press Enter to inspect its center. Focus the timeline to step through dates.</p>
-      <p>Space, F, S, and ? work while the map or timeline is focused.</p>
+      <p>Space, F, S, / and ? work while the map or timeline is focused.</p>
       <div class="shortcut-item">
         <span class="shortcut-desc">Next timeframe</span>
         <span class="shortcut-key">→</span>
@@ -110,6 +112,10 @@
       <div class="shortcut-item">
         <span class="shortcut-desc">Copy share link</span>
         <span class="shortcut-key">S</span>
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut-desc">Search for a place or airport</span>
+        <span class="shortcut-key">/</span>
       </div>
       <div class="shortcut-item">
         <span class="shortcut-desc">Show this help</span>
@@ -145,6 +151,27 @@
               </svg>
             </span>
             <span>Sectional Charts</span>
+          </a>
+          <a href="/sectionals/" class="menu-item">
+            <span class="menu-item-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="8" y1="6" x2="20" y2="6" />
+                <line x1="8" y1="12" x2="20" y2="12" />
+                <line x1="8" y1="18" x2="20" y2="18" />
+                <line x1="4" y1="6" x2="4" y2="6" />
+                <line x1="4" y1="12" x2="4" y2="12" />
+                <line x1="4" y1="18" x2="4" y2="18" />
+              </svg>
+            </span>
+            <span>Charts by location</span>
+          </a>
+          <a href="/airports/" class="menu-item">
+            <span class="menu-item-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+              </svg>
+            </span>
+            <span>Airports</span>
           </a>
           <a href="/atc/" class="menu-item">
             <span class="menu-item-icon" aria-hidden="true">
@@ -215,6 +242,12 @@
         </a>
       </nav>
     </div>
+    <div class="search-container" id="searchBox" hidden>
+      <input class="search-input" id="searchInput" type="search" placeholder="Town or airport" autocomplete="off"
+        spellcheck="false" role="combobox" aria-label="Search for a place or airport" aria-expanded="false"
+        aria-autocomplete="list" aria-controls="searchResults">
+      <ul class="search-results" id="searchResults" role="listbox" aria-label="Search results" hidden></ul>
+    </div>
     <div class="header-right">
       <a href="/atc/" class="about-btn atc-btn" title="ATC History collection">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -235,7 +268,7 @@
   </header>
 
   <main class="map-main" id="main-content" tabindex="-1">
-    <h1 class="sr-only">archive.aero — Historical Aeronautical Chart Viewer</h1>
+    <h1 class="sr-only">Historical sectional charts, 1930 to today</h1>
 
   <!-- Layers dropdown (mounted next to zoom controls; utility rail below zoom) -->
   <div class="tools-control leaflet-control" id="toolsControl">
@@ -320,6 +353,13 @@
         <line x1="4" y1="12" x2="2" y2="12" />
         <line x1="12" y1="4" x2="12" y2="2" />
         <line x1="12" y1="22" x2="12" y2="20" />
+      </svg>
+    </button>
+    <button class="rail-btn" id="searchBtn" type="button" title="Search" aria-label="Search for a place or airport" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <line x1="21" y1="21" x2="16.5" y2="16.5" />
       </svg>
     </button>
     <button class="rail-btn" id="fullscreenBtn" type="button" title="Fullscreen" aria-label="Toggle fullscreen">
@@ -407,6 +447,17 @@
       <span class="loader-ring" aria-hidden="true"></span>
       <span class="loader-text">Loading charts</span>
     </div>
+    <aside class="welcome" id="welcome" aria-label="About this site" hidden>
+      <button class="pin-close welcome-close" id="welcomeClose" type="button" aria-label="Close">&times;</button>
+      <p class="welcome-lead">Nearly a century of U.S. aeronautical charts, scrubbable like a time machine.</p>
+      <p class="welcome-how">Drag the timeline, or pick a date. Or start here:</p>
+      <ul class="welcome-list">
+        <li><a href="?date=1950-06-01&amp;lat=40.7000&amp;lng=-74.0000&amp;zoom=10">New York, 1950</a></li>
+        <li><a href="?date=1947-06-01&amp;lat=33.9500&amp;lng=-118.2500&amp;zoom=10">Los Angeles, 1947</a></li>
+        <li><a href="?date=1955-06-01&amp;lat=41.8500&amp;lng=-87.6500&amp;zoom=10">Chicago, 1955</a></li>
+        <li><a href="?date=1935-06-01&amp;lat=38.8800&amp;lng=-77.0300&amp;zoom=10">Washington, 1935</a></li>
+      </ul>
+    </aside>
     <div class="controls-card">
       <div class="jog-controls">
         <button class="btn-nav" id="prevBtn" title="Previous Timeframe (←)" aria-label="Previous timeframe">←</button>

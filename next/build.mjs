@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
-import { manifest as fixture, chartIndex as fixtureCharts, airportIndex as fixtureAirports } from './app/stubs/manifest.js';
+import { manifest as fixture, chartIndex as fixtureCharts, airportIndex as fixtureAirports, places as fixturePlaces } from './app/stubs/manifest.js';
 import { startupArtifacts } from './dataplane/startup.js';
+import { buildHubIndex, readHubIndex } from './pages/hub-index.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url)), directory = path.join(root, 'next');
 const args = process.argv.slice(2), check = args.includes('--check');
 const value = flag => { const i = args.indexOf(flag); if (i < 0) return null; if (!args[i + 1] || args[i + 1].startsWith('--')) throw new Error(`${flag} needs a value`); return args[i + 1]; };
@@ -19,8 +20,14 @@ const allowOverBudget = args.includes('--allow-over-budget') || !!previousBuild?
 // page at the apex (09 B4) under their own basenames; --check reads them back from the previous build's record.
 const sitemapFiles = args.flatMap((a, i) => a === '--sitemap' ? [path.resolve(args[i + 1] || '')] : []);
 if (!sitemapFiles.length && Array.isArray(previousBuild?.sitemaps)) sitemapFiles.push(...previousBuild.sitemaps.map(name => path.join(outdir, name)));
+// --places FILE: the search gazetteer (scripts/next_build_places.py), published as a hashed asset of this build so it
+// is same-origin and locked to the code that reads it. A real build without it ships with search switched off.
+const placesFile = value('--places') ? path.resolve(value('--places')) : previousBuild?.places ? path.join(outdir, previousBuild.places) : null;
+// --hub-index FILE: the list of chart locations /sectionals/ is rendered from (scripts/next_hub_index.mjs), published
+// as a hashed asset for the page Worker (next/pages/hub-page.mjs). A real build without it has no /sectionals/ page.
+const hubIndexFile = value('--hub-index') ? path.resolve(value('--hub-index')) : previousBuild?.hubIndex ? path.join(outdir, previousBuild.hubIndex) : null;
 // A preview host: no page analytics, and site links (/about, /atc/...) point at the origin that has those pages.
-const analyticsOn = !(args.includes('--no-analytics') || previousBuild?.analytics === false);
+const analyticsOn =!(args.includes('--no-analytics') || previousBuild?.analytics === false);
 const linksOrigin = value('--links-origin') || previousBuild?.linksOrigin || null;
 if (linksOrigin && !/^https:\/\/[\w.-]+$/.test(linksOrigin)) throw new Error(`--links-origin must be an https origin, got ${linksOrigin}`);
 const modulesExist = await Promise.all(['renderer/index.js', 'dataplane/index.js'].map(name => access(path.join(directory, name)).then(() => true, () => false)));
@@ -50,6 +57,20 @@ for (const sitemapFile of sitemapFiles) {
   if (!/^<\?xml [^>]*\?>\s*<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/.test(xml) || !xml.trimEnd().endsWith('</urlset>')) throw new Error(`--sitemap ${sitemapFile} is not a sitemap urlset`);
   outputs.set(name, xml);
 }
+let placesName = null;
+if (stubs || placesFile) {
+  const bytes = stubs ? JSON.stringify(fixturePlaces) : await readFile(placesFile, 'utf8'), data = JSON.parse(bytes);
+  if (data.v !== 1 || !Array.isArray(data.rows) || !data.rows.length) throw new Error(`--places ${placesFile} is not a places file`);
+  if (gzipSync(bytes).length > 600 * 1024) throw new Error(`--places ${placesFile} exceeds 600 KB gzip`);
+  placesName = `places.${hash(bytes)}.json`; outputs.set(placesName, bytes);
+} else console.warn('No --places file: this build ships without place and airport search.');
+// The stub build lists its fixture locations, so the hubs render against the stub server and in the Worker tests' shape.
+let hubIndexName = null;
+if (stubs || hubIndexFile) {
+  const bytes = stubs ? JSON.stringify(buildHubIndex(Object.values(fixtureCharts))) : await readFile(hubIndexFile, 'utf8');
+  if (!readHubIndex(JSON.parse(bytes))) throw new Error(`--hub-index ${hubIndexFile} is not a hub index`);
+  hubIndexName = `hub-index.${hash(bytes)}.json`; outputs.set(hubIndexName, bytes);
+} else console.warn('No --hub-index file: /sectionals/ will be a 404 on this build (the location hubs and /airports/ still render).');
 const startup = startupArtifacts(source), years = {};
 for (const [year, raw] of startup.years) {
   const bytes = JSON.stringify(raw), name = `startup/${year}.${hash(bytes)}.json`;
@@ -69,7 +90,7 @@ const workerEntry = path.join(directory, stubs ? 'app/stubs/worker.js' : 'datapl
 const worker = await build({ ...common, splitting: true, entryPoints: { worker: workerEntry } });
 for (const file of worker.outputFiles) outputs.set(path.relative(outdir, file.path), file.contents);
 const workerFile = worker.outputFiles.find(f => /worker\.[^/]*\.js$/.test(f.path)), workerName = path.relative(outdir, workerFile.path);
-const result = await build({ ...common, splitting: true, entryPoints: { app: path.join(directory, 'app/main.js') }, define: { __STARTUP_URL__: JSON.stringify(startupUrl), __MANIFEST_URL__: JSON.stringify(manifestUrl), __SITE_ORIGIN__: JSON.stringify(linksOrigin || ''), __WORKER_URL__: JSON.stringify(`${deployBase}${workerName}`), __BASE__: JSON.stringify(deployBase), __CHARTS_BASE__: JSON.stringify(chartsBase), __AIRPORTS_BASE__: JSON.stringify(airportsBase), __STUBS__: String(stubs) }, plugins: [{ name: 'hashed-data-worker', setup(builder) { builder.onLoad({ filter: /next\/dataplane\/index\.js$/ }, async ({ path: filename }) => ({ contents: (await readFile(filename, 'utf8')).replace(/new URL\(['"]\.\/worker\.js['"],\s*import\.meta\.url\)/g, `new URL('./${workerName}', import.meta.url)`), loader: 'js' })); } }], alias: { '@next/renderer': path.join(directory, stubs ? 'app/stubs/renderer.js' : 'renderer/index.js'), '@next/dataplane': path.join(directory, stubs ? 'app/stubs/dataplane.js' : 'dataplane/index.js') } });
+const result = await build({ ...common, splitting: true, entryPoints: { app: path.join(directory, 'app/main.js') }, define: { __STARTUP_URL__: JSON.stringify(startupUrl), __MANIFEST_URL__: JSON.stringify(manifestUrl), __SITE_ORIGIN__: JSON.stringify(linksOrigin || ''), __WORKER_URL__: JSON.stringify(`${deployBase}${workerName}`), __BASE__: JSON.stringify(deployBase), __CHARTS_BASE__: JSON.stringify(chartsBase), __AIRPORTS_BASE__: JSON.stringify(airportsBase), __PLACES_URL__: JSON.stringify(placesName ? `${deployBase}${placesName}` : ''), __STUBS__: String(stubs) }, plugins: [{ name: 'hashed-data-worker', setup(builder) { builder.onLoad({ filter: /next\/dataplane\/index\.js$/ }, async ({ path: filename }) => ({ contents: (await readFile(filename, 'utf8')).replace(/new URL\(['"]\.\/worker\.js['"],\s*import\.meta\.url\)/g, `new URL('./${workerName}', import.meta.url)`), loader: 'js' })); } }], alias: { '@next/renderer': path.join(directory, stubs ? 'app/stubs/renderer.js' : 'renderer/index.js'), '@next/dataplane': path.join(directory, stubs ? 'app/stubs/dataplane.js' : 'dataplane/index.js') } });
 for (const file of result.outputFiles) outputs.set(path.relative(outdir, file.path), file.contents);
 const app = path.relative(outdir, result.outputFiles.find(f => /app\..*\.js$/.test(f.path)).path);
 // The shell wears the production interface. Its page and stylesheet are derived from the live viewer's index.html and
@@ -114,8 +135,8 @@ const pageColor = (property, variable) => {
 };
 const critical = `html,body{height:100%;margin:0;background:${pageColor('background', '--bg-dark')};color:${pageColor('color', '--text-light')}}#mapCanvas{opacity:0}`;
 const start = source.eras.map(e => e.k.split('_to_')[0]).sort().at(-1);
-// TimelineApp opens on the final covered day, which may be months after the
-// newest edition started. Early requests must use that same date.
+// The viewer opens on today's date, held inside the newest edition's span (app/main.js); `end` is the last covered
+// day. The early requests are for the eras in effect when that edition starts, which are the ones today draws.
 const end = source.eras.map(e => e.k.split('_to_')[1]).sort().at(-1);
 const lastDate = new Date(Date.parse(end) - 86400000).toISOString().slice(0, 10);
 // The inlined frame only feeds the early tile requests, so it is capped: a 1940s date has ~100 single-sheet eras in
@@ -143,7 +164,13 @@ const chunks = scripts.filter(name => eager.has(name)), lazyChunks = scripts.fil
 const workerGraph = new Map(Object.entries(worker.metafile.outputs).map(([name, output]) => [emitted(name), output.imports.filter(i => i.kind === 'import-statement' && !i.external).map(i => emitted(i.path))]));
 const workerEager = new Set([workerName]);
 for (const name of workerEager) for (const imported of workerGraph.get(name) || []) workerEager.add(imported);
-const head = `<style>${critical}</style><link rel=preload as=fetch href=${attr(stubs ? manifestUrl : startupUrl)} crossorigin><script id=bootData type=application/json>${bootData}</script><script>${early}</script>${[...new Set([...chunks, ...workerEager])].map(name => `<link rel=modulepreload href=${deployBase}${name}>`).join('')}<link rel=stylesheet href=${deployBase}${cssName}>`;
+// Site-level structured data for the home page. It is injected here because the stray-content check below rejects any
+// script the production page carries; edition, airport and hub pages drop it and carry their own (chart-page.mjs renderPage).
+const siteLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': [
+  { '@type': 'WebSite', '@id': 'https://archive.aero/#site', name: 'archive.aero', url: 'https://archive.aero/', description: 'Historical U.S. sectional aeronautical charts, 1930 to today, on one map with a timeline.', publisher: { '@id': 'https://archive.aero/#org' } },
+  { '@type': 'Organization', '@id': 'https://archive.aero/#org', name: 'archive.aero', url: 'https://archive.aero/', sameAs: ['https://github.com/hemenway/archive.aero'] }
+] }).replaceAll('<', '\\u003c');
+const head = `<script type=application/ld+json id=siteLd>${siteLd}</script><style>${critical}</style><link rel=preload as=fetch href=${attr(stubs ? manifestUrl : startupUrl)} crossorigin><script id=bootData type=application/json>${bootData}</script><script>${early}</script>${[...new Set([...chunks, ...workerEager])].map(name => `<link rel=modulepreload href=${deployBase}${name}>`).join('')}<link rel=stylesheet href=${deployBase}${cssName}>`;
 
 // Page: the production index.html, minus what only the Leaflet viewer needs, with the map controls where Leaflet puts them.
 // One tokenizer serves the minifier and its check. Attribute values are matched as quoted strings, so the favicon's data
@@ -201,6 +228,8 @@ page = edit(page, 'viewer entry script', /<script type="module" data-viewer-entr
 let plausibleSrc;
 page = edit(page, 'Plausible block', /<script async src="(https:\/\/plausible\.io\/[^"]+)"><\/script>\s*<script>[^<]*<\/script>/g, 1, (_, src) => { plausibleSrc = src; return ''; });
 page = edit(page, 'site link', /href="\/(atc\/|about|sources|contribute)"/g, 11,linksOrigin ? `href="${linksOrigin}/$1"` : '$&');
+// The hub pages (/sectionals/, /airports/) are rendered by this deployment's own Worker, so their links follow the base.
+page = edit(page, 'hub link', /href="\/(sectionals|airports)\/"/g, 4, `href="${deployBase}$1/"`);
 // Lifts one element out of the page by its opening tag, balancing the <div>s nested in it.
 const take = (what, opening) => {
   const start = page.indexOf(opening);
@@ -245,10 +274,15 @@ const csp = `default-src 'self'; script-src 'self' ${scriptHashes}${plausible}${
 // The edition-page Worker (next/pages/worker.mjs) configures itself from this file, beside the page it renders.
 // `files` is the manifest's fileBase: the chart index's `og` paths (each chart's own card image) resolve against it.
 const filesBase = stubs ? `http://stub${deployBase}` : new URL(source.fileBase, manifestUrl).href;
-outputs.set('chart-pages.json', JSON.stringify({ version: 1, base: deployBase, site: linksOrigin || null, charts: chartsBase || null, airports: airportsBase || null, files: chartsBase || airportsBase ? filesBase : null, image: `${linksOrigin || 'https://archive.aero'}/social-card.jpg`, csp, robots: linksOrigin ? 'noindex, nofollow' : null }, null, 2) + '\n');
+// For the hub pages (pages/hub-page.mjs), which are standalone documents under this page's CSP: the hub index asset,
+// the font faces with absolute URLs (a hub sits in another directory), and the analytics snippet exactly as it is
+// emitted above, because the CSP admits that inline script by its hash. For the per-view share cards
+// (pages/view-card.mjs): the pin shards. `tiles` is the absolute tile base (worklist 19 E8 reads it).
+const pageExtras = { hubIndex: hubIndexName, fontFaces: fontFaces.replaceAll('url("./', `url("${deployBase}`), analytics: analytics || null, pins: source.pins ? { base: source.pins.base, z: source.pins.z, shards: source.pins.shards } : null, tiles: stubs ? `${deployBase}t/` : base };
+outputs.set('chart-pages.json', JSON.stringify({ version: 1, base: deployBase, site: linksOrigin || null, charts: chartsBase || null, airports: airportsBase || null, files: chartsBase || airportsBase ? filesBase : null, image: `${linksOrigin || 'https://archive.aero'}/social-card.jpg`, csp, robots: linksOrigin ? 'noindex, nofollow' : null, ...pageExtras }, null, 2) + '\n');
 const immutableHeaders = [...outputs.keys()].filter(name => name !== 'sw.js' && /\.(js|css)$/.test(name)).map(name => `${deployBase}${name}\n  Cache-Control: public, max-age=31536000, immutable\n`).join('');
 // Cloudflare reads _headers only from the asset root, so this file is published there with rules already prefixed by the base.
-outputs.set('_headers', `${deployBase}*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n${immutableHeaders}${deployBase}fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}startup.*.json\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}startup/*\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}manifest.*.json\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}chart-pages.json\n  Cache-Control: no-cache\n${[...outputs.keys()].filter(n => /^sitemap-[a-z]+\.xml$/.test(n)).map(n => `${deployBase}${n}\n  Cache-Control: public, max-age=3600\n`).join('')}${deployBase}\n  Cache-Control: no-cache\n${deployBase}index.html\n  Cache-Control: no-cache\n${deployBase}sw.js\n  Cache-Control: no-cache\n`);
+outputs.set('_headers', `${deployBase}*\n  Content-Security-Policy: ${csp}\n  X-Content-Type-Options: nosniff\n${immutableHeaders}${deployBase}fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}startup.*.json\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}startup/*\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}manifest.*.json\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}places.*.json\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}hub-index.*.json\n  Cache-Control: public, max-age=31536000, immutable\n${deployBase}chart-pages.json\n  Cache-Control: no-cache\n${[...outputs.keys()].filter(n => /^sitemap-[a-z]+\.xml$/.test(n)).map(n => `${deployBase}${n}\n  Cache-Control: public, max-age=3600\n`).join('')}${deployBase}\n  Cache-Control: no-cache\n${deployBase}index.html\n  Cache-Control: no-cache\n${deployBase}sw.js\n  Cache-Control: no-cache\n`);
 const externalJS = chunks.reduce((sum, name) => sum + gzipSync(outputs.get(name)).length, 0);
 const inlineJS = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].reduce((sum, match) => sum + gzipSync(match[1]).length, 0);
 const js = externalJS + inlineJS + gzipSync(workerFile.contents).length;
@@ -256,7 +290,7 @@ const sizes = { criticalJS: js, css: gzipSync(css).length, cssRaw: Buffer.byteLe
 // HTML is the production page's markup plus the newest frame's era metadata inline; 24 KiB (uncompressed) leaves room for
 // both to grow. The CSS limit is on gzip and covers production's styles.css, shell/next.css and the font faces.
 if (sizes.criticalJS > 50 * 1024 || sizes.css > 12 * 1024 || sizes.html > 24 * 1024) throw new Error(`Build budgets exceeded: ${JSON.stringify(sizes)}`);
-outputs.set('budgets.json', JSON.stringify({ mode: stubs ? 'stubs' : 'real', manifestUrl, base: deployBase, allowOverBudget, analytics: analyticsOn, linksOrigin, manifestGzip, manifestBudget: MANIFEST_BUDGET, sitemaps: sitemapFiles.map(f => path.basename(f)), bytes: sizes, limits: { criticalJS: 51200, css: 12288, html: 24576 }, assets: shellAssets }, null, 2) + '\n');
+outputs.set('budgets.json', JSON.stringify({ mode: stubs ? 'stubs' : 'real', manifestUrl, base: deployBase, allowOverBudget, analytics: analyticsOn, linksOrigin, manifestGzip, manifestBudget: MANIFEST_BUDGET, sitemaps: sitemapFiles.map(f => path.basename(f)), places: placesName, hubIndex: hubIndexName, bytes: sizes, limits: { criticalJS: 51200, css: 12288, html: 24576 }, assets: shellAssets }, null, 2) + '\n');
 // Outputs can sit in a subdirectory (fonts/), so stale files are looked for through the whole tree; parents sort first.
 const expected = new Set([...outputs.keys()].flatMap(name => name.split('/').map((_, i, parts) => parts.slice(0, i + 1).join('/'))));
 const existing = (await readdir(outdir, { recursive: true }).catch(e => { if (e.code !== 'ENOENT') throw e; return []; })).map(name => name.split(path.sep).join('/')).sort();
@@ -267,4 +301,7 @@ for (const [name, bytes] of outputs) {
   await mkdir(path.dirname(filename), { recursive: true }); await writeFile(filename, bytes);
 }
 for (const name of existing) if (!expected.has(name)) { if (check) throw new Error(`Unexpected stale output next/dist/${name}`); await rm(path.join(outdir, name), { recursive: true, force: true }); }
-console.log(`${check ? 'Verified' : 'Built'} ${stubs ? 'stub' : 'real'} shell: ${JSON.stringify(sizes)}`);
+// main.js is the first-paint path; new viewer code belongs in the lazy chunks (app/install.js, app/extras.js).
+const headroom = 51200 - sizes.criticalJS;
+console.log(`${check ? 'Verified' : 'Built'} ${stubs ? 'stub' : 'real'} shell: ${JSON.stringify({ ...sizes, headroom })}`);
+if (!stubs && headroom < 512) console.warn(`Critical JS has ${headroom} bytes of headroom left (limit 51200).`);
