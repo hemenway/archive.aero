@@ -56,6 +56,7 @@ airfields.json
 CLAUDE.md
 worklists/09_growth_and_revenue.md
 worklists/10_cold_archive.md
+worklists/19_site_and_growth_plan.md
 worklists/13_sdcard_batch2.md
 worklists/14_geotiff2pmtiles_audit_handoff.md
 worklists/14_geotiff2pmtiles_upstream_drafts.md
@@ -70,7 +71,7 @@ worklists/helper_prompt.md
 
 # GitHub Pages publication artifact
 /_site/
-Donation List.numbers
+Donation List*.numbers
 /beta/*
 !/beta/wrangler.jsonc
 
