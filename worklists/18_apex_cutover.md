@@ -9,12 +9,15 @@ cycles were archived; see [FAA cycle worklist](faa_cycles_2026-10-28.md).
 - Charts: `next/charts.785ce80026fe/`; pins: `next/pins.2be1b8a3451a/`;
   airports: `next/airports.3c6f68e146c1/`.
 - Legacy bundle: `sectionals/metadata-5ca3db1f.bundle`; dates: 3,775 keys.
-- Site Worker: `d2f97657-2858-4aa1-9be6-b5d259485004` since 2026-12-01
-  (worklist 19: search, address-bar permalinks, first-visit card, hub pages;
-  commit 03732f2, same manifest and data folders, `VIEW_CARDS="off"`).
-  The cycle's own deploy, `2638c1e2-8ed4-457a-b81d-b8e269990e40`, is the
-  rollback (`npx wrangler rollback 2638c1e2-… --config site/wrangler.jsonc`
-  from `next/`).
+- Site Worker: `19c910de-0f22-48f1-b28b-f91edd64c37c` since 2026-12-02
+  (review fixes to the 12-01 release: header search below 928px, the
+  missing-editions list, search names and dates; commit b6b792b, same
+  manifest and data folders, `VIEW_CARDS="off"`). The 12-01 deploy,
+  `d2f97657-2858-4aa1-9be6-b5d259485004` (worklist 19: search, address-bar
+  permalinks, first-visit card, hub pages; commit 03732f2), is the rollback
+  (`npx wrangler rollback d2f97657-… --config site/wrangler.jsonc` from
+  `next/`). Before it: the cycle's own deploy,
+  `2638c1e2-8ed4-457a-b81d-b8e269990e40`.
 - Tiles Worker: `4d9b9c63-c916-47fb-8289-6d7f9fd7c033`;
   `CHART_CACHE_VERSION="2026-10-29-faa-cycle"`.
 - 58 archives and 336 metadata/card objects passed full-byte storage readback;
