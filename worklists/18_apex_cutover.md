@@ -57,7 +57,7 @@ current pointers:
   `CHART_CACHE_VERSION="2026-10-13-georef"`. The revision now covers permanent
   era archives as well as chart keys/cards and the timeline, for block and
   whole-response caches. Hashed archives keep their existing cache entries.
-- Production manifest: `next/manifest.6e6525010d79.json` (3,762 eras).
+- Production manifest: `next/manifest.3399e551dd77.json` (3,762 eras).
 - Chart index: `next/charts.9a7e9403a5f5/` (150 records).
 - Airport records: `next/airports.dae9aa908458/` (50 airports plus index).
 - Pin shards: `next/pins.b195a9d65c01/` (66 shards).
