@@ -41,4 +41,4 @@ ssh "$HOST" "cd /compose/$STACK && docker compose --project-name $STACK --projec
   -f $STACK.yml \$( [ -f compose.override.yml ] && echo -f compose.override.yml ) \
   --env-file /compose/global.env \$( [ -f $STACK.env ] && echo --env-file $STACK.env ) up -d --force-recreate 2>&1 | tail -3"
 sleep 4
-curl -fsS "http://192.168.1.203:8765/health" && echo " ← archive-slicer up"
+ssh "$HOST" "curl -fsS http://127.0.0.1:8765/health" && echo " ← archive-slicer up"
