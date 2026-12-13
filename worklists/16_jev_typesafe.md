@@ -1,6 +1,6 @@
 # 16 — Jev (TypeSafe) as programmable judgment for archive.aero
 
-**Updated 2026-10-13; plan written 2026-09-18.** Companion to [09](09_growth_and_revenue.md) (growth) and
+**Updated 2026-10-13; plan written 2026-09-18.** Companion to worklist 09 (growth, local) and
 [08](08_atchistory_migration.md) (ATC migration). Jev is a *System One* model: it
 returns typed answers (a choice, a yes/no probability, a score) over state you send
 it — it does not generate text. Docs: <https://docs.typesafe.ai/llms.txt>.

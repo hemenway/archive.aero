@@ -29,7 +29,7 @@ shared formats get written down first (§3).
 | F5 | **`viewer_config.py` is imported by three pipeline scripts** (`build_metadata_bundle --update-html`, `airspace_build --update-html`, `era_gif` reads `bundleUrl` off the viewer source) and by `slicerctl finish_publish`. It edits `src/viewer.js` and runs `build_frontend.mjs` — site-repo work. | Make it the site repo's one CLI; pipeline scripts take `--site-repo` and shell out, or just print the URL (§4B). |
 | F6 | **`slicerctl` uses one checkout for two jobs**: `sync` stages `scripts/`, `shapefiles/`, the catalog and `dates.csv` as a NUC release stamped with `git HEAD`; `publish` edits/commits/pushes the site. `~/.local/bin/slicerctl` is a symlink into the repo. | Two paths (`--pipeline-repo`, `--site-repo`); re-point the symlink. Release ids stop changing on viewer commits — a bonus. Latent gap found on the way: the git half never `git add`s `dates.csv`, so a new-era publish leaves the site's CSV fallback stale (§4A). |
 | F7 | **`CLAUDE.md` is gitignored** (local only), as are worklists 09, 10, 13, 14, 14-drafts, `helper_prompt.md`, `airfields.json`, `1georef_toolv10.py` (only copy), `metadata-*.bundle` (36 × 20 MB in the checkout — analytics needs every one). | Not a git problem, a hand-move problem; `git status --ignored` is the checklist (§6 step 6). The georef tool must be backed up before anything moves. |
-| F8 | Machine hooks pinned to `~/archive.aero`: the `slicerctl` symlink; `.claude/launch.json` (georef/georef-test/dupe-verify/viewer/worker-dev/atc-*); 8 of 56 `settings.local.json` allow-rules carry the absolute path; `~/.cloudflared/config.yml` comments reference `scripts/1georef_toolv10.py` (the tunnel itself targets port 5001, not a path); Claude Code memory is keyed by project path (77 files under `-Users-ryanhemenway-archive-aero`). No launchd/cron jobs. | §6 step 7. |
+| F8 | Machine hooks pinned to `~/archive.aero`: the `slicerctl` symlink; `.claude/launch.json` (georef/georef-test/dupe-verify/viewer/worker-dev/atc-*); 8 of 56 `settings.local.json` allow-rules carry the absolute path; `~/.cloudflared/config.yml` comments reference `scripts/1georef_toolv10.py` (the tunnel itself targets port 5001, not a path); editor and assistant state is keyed by project path. No launchd/cron jobs. | §6 step 7. |
 | F9 | `worker/` (tiles) and `worker-atc/` test in the site's `npm test`; the tiles Worker's 1 MiB block cache was co-designed with the viewer's `BundleSource` fetch pattern; `worker-atc` splices the site shell. | Workers stay with the site (open decision D4). |
 | F10 | Shared thin modules: `jev_client.py` is used by `airfields_freeman_dates_jev.py` (pipeline) and `atc_posts_jev.py` (site/ATC). | Duplicate the client (≈ a page of code) rather than cross-import. |
 
@@ -51,7 +51,7 @@ shared formats get written down first (§3).
 | `tests/`: `browser/`, `server.mjs`, `fixtures/`, `flicker-regression-guard.html`, `test_viewer_config.py`, `test_pages_publication.py`, `README.md` | |
 | `package.json`, `package-lock.json`, `playwright.config.mjs`, `.github/workflows/pages.yml`, `regression.yml` (minus the g2p test) | |
 | `worklists/08*.md` (ATC) | with `worker-atc` |
-| `skills-lock.json`, `.env` (own copy), `README.md` (site half), `CLAUDE.md` (site half, still gitignored) | |
+| `.env` (own copy), `README.md` (site half), `CLAUDE.md` (site half, still gitignored) | |
 
 **Pipeline repo** — new, `hemenway/archive.aero-pipeline` at
 `~/archive.aero-pipeline` (name is D5).
