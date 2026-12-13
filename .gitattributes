@@ -1,0 +1,23 @@
+# GitHub language statistics and diff display (github-linguist).
+# Third-party code, served from versioned paths; see vendor/README.md.
+vendor/** linguist-vendored
+
+# Build outputs committed so static hosting needs no build step.
+assets/** linguist-generated
+next/dist/** linguist-generated
+
+# Data, not source.
+shapefiles/** linguist-generated
+dates.csv linguist-generated
+coverage.json linguist-generated
+sitemap-atc.xml linguist-generated
+worker-atc/src/*_map.json linguist-generated
+worker-atc/src/facilities.json linguist-generated
+worklists/**/*.csv linguist-generated
+
+# Notes and records.
+worklists/** linguist-documentation
+docs/** linguist-documentation
+
+*.pmtiles binary
+*.woff2 binary
