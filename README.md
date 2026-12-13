@@ -168,7 +168,7 @@ archives; a test fails on any request it did not expect. More targeted:
 | `npm run test:workers` | Tiles Worker HTTP contract (ranges, ETags, cache, failures); ATC routing |
 | `npm run test:renderer` | WebGL2 renderer in Chromium and mobile WebKit |
 | `npm run test:next` | The built viewer end to end on fixture data |
-| `python3 -m unittest discover -s tests` | Pipeline and build scripts; the slicer tests need GDAL 3.9 or newer |
+| `python3 -m unittest discover -s tests` | Pipeline and build scripts; `pip install -r tests/requirements.txt` first, and the slicer tests need GDAL 3.9 or newer |
 
 CI ([`regression.yml`](.github/workflows/regression.yml)) runs `npm test` and
 the Python suites on every push, the GDAL ones in the GDAL image the build

@@ -38,6 +38,10 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_publish_chart_reslice.py' -v
       - name: Test the metadata extraction checks
         run: python3 -m unittest discover -s tests -p 'test_jev_metadata.py' -v
+      - name: Drop the runner's Microsoft apt source
+        # Nothing here needs it, and when it answers 403 `apt-get update` fails
+        # and takes the browser install with it (2026-12-13).
+        run: "{ grep -rl packages.microsoft.com /etc/apt/sources.list.d/ || true; } | xargs -r sudo rm -f"
       - run: npx playwright install --with-deps chromium webkit
       - run: xvfb-run --auto-servernum npm test
       - name: Browser tests against the minified deploy artifact

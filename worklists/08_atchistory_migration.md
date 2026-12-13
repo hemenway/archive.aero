@@ -45,7 +45,7 @@ cancellation. The atchistory.org registration and published aliases are permanen
       inherited-content repairs (especially Life Stories), or other redesign work.
       Optional registrar transfer also waits for this review and fresh transfer checks.
       Archive-side consumers of the offline metadata can proceed through
-      [09](09_growth_and_revenue.md) / [16](16_jev_typesafe.md).
+      09 (local) / [16](16_jev_typesafe.md).
 
 - [ ] **Deploy the 2026-11-04 integration pass** (main-site cross-links). Order: Pages
       first (`contribute.html` and `sources.html` gain their `#atc` sections), then
