@@ -25,7 +25,7 @@ checks. Original hunt records and completed cleanup reports are retained below.
    storage verification, and 30 public objects passed served-byte checks. Manifest
    `3399e551dd77` and bundle `61e8c828` cover 3,762 eras. Release evidence remains at
    `~/archive-next-build/2026-10-13-georef`; see [04](04_georef_backlog.md).
-   [14](14_geotiff2pmtiles_audit_handoff.md) also tracks missing evidence for the
+   Worklist 14 (local) also tracks missing evidence for the
    historical PMTiles run-length repairs.
 3. **Work the remaining chart repairs ([01](01_dole_slicer_failures.md),
    [04](04_georef_backlog.md)).** Use the current status sections, not the original
@@ -44,8 +44,8 @@ checks. Original hunt records and completed cleanup reports are retained below.
    153 held regional cycles, including 116 US cycles back to 2017-10-12.
    Live historical-airspace and missing-cycle checks passed with the combined release.
 
-Cold-backup destination selection ([10](10_cold_archive.md)), acquisition outreach
-([03](03_web_sources_searched.md)), and growth decisions ([09](09_growth_and_revenue.md))
+Cold-backup destination selection (worklist 10, local), acquisition outreach
+([03](03_web_sources_searched.md)), and growth decisions (worklist 09, local)
 remain separate open work. No scheduled helper or deployment is implied by this index.
 
 ## Chart inventory and publishing
@@ -66,12 +66,12 @@ remain separate open work. No scheduled helper or deployment is implied by this 
 |---|---|
 | [08 — ATC migration](08_atchistory_migration.md) | Cutover executed August 31; stabilization continues. September facility-browser and directory-link fixes are recorded. |
 | [08a — Backlink repair](08a_backlink_repair.md) | Remaining backlink decisions and optional external edits; preserve redirects and use current canonical targets. |
-| [09 — Growth and revenue](09_growth_and_revenue.md) | Airport/edition-page pilot live October 12; audience qualification, opt-in and Jev metadata integration remain open. |
-| [10 — Cold archive](10_cold_archive.md) | Planned; choose destination after a fresh source manifest. No verified off-site upload is recorded. |
+| 09 — Growth and revenue (local) | Airport/edition-page pilot live October 12; audience qualification, opt-in and Jev metadata integration remain open. |
+| 10 — Cold archive (local) | Planned; choose destination after a fresh source manifest. No verified off-site upload is recorded. |
 | [11 — ACASIS recovery](11_acasis_img_recovery.md) | Nine sectionals imported; reconcile their publication. Locate the recovery image/checkpoints before any targeted resume; deferred chart families remain in the attic. |
 | [12 — First SD-card batch](12_sdcard_batch.md) | 18 only-copy 2014–15 rows published; the nine later ACASIS imports have a separate publication follow-up. |
-| [13 — Second SD-card batch](13_sdcard_batch2.md) | 17 TAC editions plus Grand Canyon retained; no new sectionals. Enroute preservation complete; partial-card recovery, visual QA and collection support remain open. |
-| [14 — geotiff2pmtiles audit](14_geotiff2pmtiles_audit_handoff.md) | PR #49 recorded merged; managed dependency in use. Reconcile production-repair evidence and remaining audit findings against the current upstream revision. |
+| 13 — Second SD-card batch (local) | 17 TAC editions plus Grand Canyon retained; no new sectionals. Enroute preservation complete; partial-card recovery, visual QA and collection support remain open. |
+| 14 — geotiff2pmtiles audit (local) | PR #49 recorded merged; managed dependency in use. Reconcile production-repair evidence and remaining audit findings against the current upstream revision. |
 | [15 — Airspace](15_airspace_overlay.md) | October 13 build published with 30 verified older NASR cycles; 153 regional cycles, 116 US. Postdeploy browser checks passed. SUA, labels and other extensions remain open. |
 | [16 — Jev / TypeSafe](16_jev_typesafe.md) | Samples complete: 50 Freeman labels and 69 ATC posts. Acceptance failed; source-review corrections and new metadata consumers remain open. Preserve the existing published airfields reference until a replacement is verified. |
 | [18 — Apex cutover](18_apex_cutover.md) | Cutover completed October 12; October 13 follow-up deployed manifest `3399e551dd77`, 3,762 eras and 7,121 edition URLs. Current production pointers, verification and rollback retained; postdeploy browser checks passed. |
@@ -82,12 +82,12 @@ remain separate open work. No scheduled helper or deployment is implied by this 
 | Record | Purpose |
 |---|---|
 | [08b — Freeze/cutover runbook](08b_freeze_cutover_runbook.md) | Historical execution record for the completed August 31 cutover; use 08 for current follow-up. |
-| [14 — Upstream drafts](14_geotiff2pmtiles_upstream_drafts.md) | Preserved issue/PR drafts and references; not a new submission queue. |
+| 14 — Upstream drafts (local) | Preserved issue/PR drafts and references; not a new submission queue. |
 | [Deep archive cleanup — September 19](deep_archive_cleanup_2026-09-19.md) | Completed consolidation: 823 originals preserved and 2,680 exact duplicates removed, with manifests. |
 | [Duplicate extraction cleanup — September 19](dup_extractions_cleanup_2026-09-19.md) | Completed removal of 15 hash-verified duplicates, with retained-copy evidence. |
 | [Georef publication — October 1](georef_publish_2026-10-01.md) | Completed 17-era / 30-chart donation and georef batch with byte-verified remote evidence. |
 | [Jev acceptance review — October 13](16_jev_validation_2026-10-13.md) | Expanded samples, deterministic fixes and remaining publication blockers; source evidence and cached replays retained locally. |
-| [Helper brief](helper_prompt.md) | Read-only monitoring instructions; read `CLAUDE.md` first. A brief is not evidence of a configured schedule. |
+| Helper brief (local) | Read-only monitoring instructions; read `CLAUDE.md` first. A brief is not evidence of a configured schedule. |
 
 ## Evidence and maintenance
 
@@ -96,9 +96,9 @@ remain separate open work. No scheduled helper or deployment is implied by this 
 - Row-level audits, manifests, upload ledgers, and verification reports live in
   [`data/`](data/) (gitignored). Recompute against the correct mounted sources
   before treating a dated CSV as the current queue.
-- `09`, `10`, `13`, both `14` documents, and `helper_prompt.md` are intentionally
-  gitignored local plans. This cleanup preserves that setting; their links work
-  in this checkout but the files are absent from a fresh clone.
+- `09`, `10`, `13`, both `14` documents, `19` and the helper brief are local
+  plans, deliberately not in the repository. They are named here without links
+  and marked "local".
 - Update a worklist's current status when recording a result. Distinguish
   cataloged, generated, uploaded, and verified; keep the evidence date. Do not
   infer publication from a local artifact or delete a permanent URL to tidy a list.

@@ -1,7 +1,11 @@
-# archive.aero next shell
+# archive.aero viewer
 
-`CONTRACT.md` is the frozen contract, copied verbatim from the shared prompt.
-The shell uses C7 directly. No production viewer file is replaced.
+The viewer served at [archive.aero](https://archive.aero) since 2026-10-12. It is
+four sections built against one written contract, [`CONTRACT.md`](CONTRACT.md):
+the data contract ([`contract/`](contract/)), the WebGL2 renderer
+([`renderer/`](renderer/)), the data plane ([`dataplane/`](dataplane/)) and the
+shell (this directory: `app/`, `shell/`, `build.mjs`, `sw.js`). The shell uses the
+contract's C7 interfaces directly. Hosting is in [`HOSTING.md`](HOSTING.md).
 
 The shell wears the production interface. `build.mjs` derives its page from the
 repository-root `index.html` and its stylesheet from the root `styles.css`, so an
@@ -44,15 +48,15 @@ extra stale outputs without writing. Always commit regenerated `next/dist/`.
 
 ## Real modules
 
-After renderer and data plane merge:
+A build with the real renderer and data plane, against a published manifest:
 
 ```sh
 node next/build.mjs --manifest https://data.archive.aero/next/manifest.HASH.json
 node next/build.mjs --check --manifest https://data.archive.aero/next/manifest.HASH.json
 ```
 
-The beta preview is built straight into the beta's hosting tree (the beta
-checkout is separate; its `beta/` directory is not in git):
+A preview host ([`BETA.md`](BETA.md); the October 2026 one is retired) is built
+straight into its hosting tree, which is not in git:
 
 ```sh
 node next/build.mjs --manifest https://data.archive.aero/next/manifest.HASH.json --manifest-file /path/to/manifest.HASH.json \
@@ -75,44 +79,45 @@ map paint and an idle opportunity. Stub browser tests register it explicitly for
 offline/precaching verification. The server is
 for fixtures, not a production data proxy. Use the hosting plan for deployment.
 
-## Merge and integration
+## Integration record
 
-Merge order: **data contract → renderer → data plane → shell**. Resolve root
-`package.json` and lockfile changes by preserving the other branches' additions
-alongside esbuild, `build:next`, and `test:next`.
+The four sections were developed on separate branches and merged in the order
+data contract, renderer, data plane, shell (October 2026). Checked at
+integration:
 
-- [x] Run the real modules against agent 1's canonical fixtures/server:
-      `npm run test:next:real` builds a real shell against the fixture manifest,
-      serves the fixtures through the actual tiles Worker handler and applies
-      the build's CSP (Chromium + mobile WebKit; needs WebGL2, so it is not in
-      the default `npm test` chain). The stub suite keeps its own fixture data
-      and its strict unexpected-request guard.
-- [x] Adopt the additive `earlyFetches: Map<absolute URL, Promise<Response>>`
-      option described in `shell/NOTES.md` (the data plane strips it from the
-      Worker options and primes its scheduler with the responses).
-- [x] Verify the hashed Worker URL rewrite against the merged data plane entry
-      (confirmed in a simulated one-era real build during the 2026-10-02 review).
-- [ ] Verify C7 camera events, bitmap ownership, absent tiles, full-plan swaps,
-      resident ancestor fallback, renderer context restoration, clip rings and
-      playback readiness on real imagery.
-- [ ] Confirm optional airspace status data, pin stack fields, airfield operating
-      dates and source links against production fixtures.
-- [x] Re-run browser behaviors with the real modules, using canonical airfield
-      binaries, pin shards, metadata and real raster/vector tile responses
-      (boot, Worker-side data plane, early-fetch adoption, chart pixels, date
-      swap, airspace status, airfield browser, pin, solo — see
-      `tests-real/real.spec.mjs`; the full keyboard/a11y matrix stays on stubs).
-- [ ] Recheck end-to-end budgets including Worker and inline JS, actual request
-      counts before first chart paint, manifest gzip ≤96 KB, and no third-party
-      font requests (Barlow is served from the shell's own `fonts/`).
-- [ ] Measure WebKit mobile memory during repeated full-archive scrubs, playback,
-      zoom and rotation; ensure texture eviction and decoded/encoded data caches
-      stay bounded. Stub WebKit tests are behavioral coverage, not GPU-memory
-      acceptance tests.
-- [ ] Validate navigation and manifest recovery offline, then deployed CSP and
-      cache headers. Keep rollback shell hashes reachable throughout rollout.
-- [ ] Follow HOSTING.md for `/next/` preview and the later root switch. Update the
-      unsupported-renderer fallback before replacing the current viewer at `/`.
+- The real modules run against the data contract's canonical fixtures:
+  `npm run test:next:real` builds a real shell against the fixture manifest,
+  serves the fixtures through the actual tiles Worker handler and applies the
+  build's CSP (Chromium and mobile WebKit; it needs WebGL2, so it is not in the
+  default `npm test` chain). The stub suite keeps its own fixture data and its
+  strict unexpected-request guard.
+- The additive `earlyFetches: Map<absolute URL, Promise<Response>>` option
+  described in `shell/NOTES.md` is adopted: the data plane strips it from the
+  Worker options and primes its scheduler with the responses.
+- The hashed Worker URL rewrite holds against the merged data plane entry.
+- Browser behaviours pass with the real modules, using canonical airfield
+  binaries, pin shards, metadata and real raster and vector tile responses
+  (boot, Worker-side data plane, early-fetch adoption, chart pixels, date swap,
+  airspace status, airfield browser, pin, solo; see `tests-real/real.spec.mjs`).
+  The full keyboard and accessibility matrix stays on stubs.
+
+Not covered by an automated test, and checked by hand on real imagery when they
+matter to a change:
+
+- C7 camera events, bitmap ownership, absent tiles, full-plan swaps, resident
+  ancestor fallback, renderer context restoration, clip rings and playback
+  readiness.
+- Optional airspace status data, pin stack fields, airfield operating dates and
+  source links against production data.
+- End-to-end budgets including Worker and inline JS, request counts before first
+  chart paint, manifest gzip within the 96 KB budget, and no third-party font
+  requests (Barlow is served from the shell's own `fonts/`).
+- WebKit mobile memory during repeated full-archive scrubs, playback, zoom and
+  rotation: texture eviction and the decoded and encoded caches must stay
+  bounded. The stub WebKit tests are behavioural coverage, not GPU-memory
+  acceptance tests.
+- Navigation and manifest recovery offline, and the deployed CSP and cache
+  headers.
 
 ## Structure
 

@@ -52,13 +52,16 @@ def cfg():
     c = {}
     if CONFIG.exists():
         c = json.loads(CONFIG.read_text())
-    c["url"] = os.environ.get("SLICERD_URL", c.get("url", "http://192.168.1.203:8765")).rstrip("/")
+    c["url"] = os.environ.get("SLICERD_URL", c.get("url", "")).rstrip("/")
     c["token"] = os.environ.get("SLICERD_TOKEN", c.get("token", ""))
+    c["share"] = os.environ.get("SLICERD_SHARE", c.get("share", ""))
     return c
 
 
 def api(method, path, payload=None, timeout=120):
     c = cfg()
+    if not c["url"]:
+        sys.exit(f'slicerctl: no server address: set SLICERD_URL or "url" in {CONFIG} (http://<server>:8765)')
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(c["url"] + path, data=data, method=method,
                                  headers={"Authorization": f"Bearer {c['token']}",
@@ -547,7 +550,6 @@ def cmd_sync(a):
 
 WORKER_SCRATCH = Path.home() / "slicerd-work"
 WORKER_SOURCES = Path.home() / "mnt" / "projects-ro" / "rawtiffs"
-SHARE_URL = "//Ryan@192.168.1.203/projects"
 READONLY_RX = re.compile(r"Read-only file system|Errno 30\b|EROFS")
 SOURCE_UNAVAILABLE_RX = re.compile(
     r"Resource temporarily unavailable|Input/output error|Stale file handle|"
@@ -576,8 +578,11 @@ def ensure_ro_sources(sources):
     mounted = subprocess.run(["mount"], capture_output=True, text=True).stdout
     line = next((ln for ln in mounted.splitlines() if f" on {mnt} (" in ln), None)
     if line is None:
+        share = cfg()["share"]  # the SMB share that holds rawtiffs: //user@server/share
+        if not share:
+            raise RuntimeError(f'no source share: set SLICERD_SHARE or "share" in {CONFIG} (//user@server/share)')
         mnt.mkdir(parents=True, exist_ok=True)
-        sh("mount_smbfs", "-o", "rdonly,nobrowse", SHARE_URL, mnt)
+        sh("mount_smbfs", "-o", "rdonly,nobrowse", share, mnt)
         line = next((ln for ln in subprocess.run(["mount"], capture_output=True, text=True).stdout.splitlines()
                      if f" on {mnt} (" in ln), "")
     if "read-only" not in line:

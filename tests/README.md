@@ -54,8 +54,10 @@ PROJ cross-check of its projections that runs where GDAL is installed:
 python3 -m unittest discover -s tests -p 'test_dole_gcp_fit.py' -v
 ```
 
-The slicer tests (`test_slicer_*.py`) need GDAL ≥ 3.9 (`cutlineSRS`) and are
-not run in CI.
+The slicer tests (`test_slicer_*.py`) need GDAL ≥ 3.9 (`cutlineSRS`). CI runs
+them, with the source-georeferencing suite, in the `pipeline` job, inside the
+GDAL image the build server uses. The other Python suites need only
+`tests/requirements.txt` and run in the main job.
 
 The source-georeferencing suite uses GDAL and small temporary TIFF/JPG/ZIP
 fixtures. It verifies the sidebar cannot hide plain scans behind a cutline or

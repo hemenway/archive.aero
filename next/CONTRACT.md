@@ -1,6 +1,6 @@
 ## The shared contract (frozen, v1)
 
-All four sections code to this. It is reproduced word for word in every agent's prompt, and the shell agent commits it as `next/CONTRACT.md`.
+All four sections (data contract, renderer, data plane, shell) code to this. Each was built on its own branch against this text alone; a change to it is a contract change, recorded in `next/contract/`.
 
 ### C1. Archive paths and the tile endpoint
 

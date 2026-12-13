@@ -209,9 +209,8 @@ window as F3's worktree recreation, not later.
    when `git status --ignored` in the site repo shows only node/build output.
 7. Re-point the machine (F8): `ln -sf ~/archive.aero-pipeline/slicerd/mac/slicerctl
    ~/.local/bin/slicerctl`; per-repo `launch.json` + `settings.local.json`;
-   fix the `~/.cloudflared/config.yml` comment; copy pipeline memories to
-   `~/.claude/projects/-Users-ryanhemenway-archive-aero-pipeline/memory/`
-   (list below); `slicerctl sync` to cut the first release from the new repo.
+   fix the `~/.cloudflared/config.yml` comment; `slicerctl sync` to cut the
+   first release from the new repo.
 8. **Verify one case end-to-end** (CLAUDE.md rule 2): the next real reslice
    publishes through the two-repo `slicerctl publish`; the georef tool starts
    from the pipeline repo and `tools.archive.aero` still serves it; `viewer`
@@ -223,36 +222,17 @@ window as F3's worktree recreation, not later.
 **Rollback:** until step 5's push, `git reset --hard` + the mirror. After a
 force-push, `git push --mirror` from the attic clone restores every ref.
 
-**Memory split** (from `MEMORY.md`; site keeps the rest):
-- pipeline only: slicer→pmtiles, slicer-go port, slicer PDF sources, FAA
-  download, dole schema/loader/attic, coverage audit, AVSIM, rawtiffcandidates,
-  HUNT26, dupe-verify, slicer run 07-14, georef inference, half-sheet groups,
-  warp temp corruption, LOC sp mapping, iFly 2013, ACASIS ×2, SD-card ×2,
-  extraction placement, Sarangan, zip-row cutline, Pillow orientation, gap
-  audit, georef tool ×3, aisdata, EAD harvest, PMTiles run-length, WASP fold,
-  Jev setup, chart scan stitch, M40 scanner, donation scans, mail search,
-  chart contributors, timeline coverage shape, codec test, g2p y-shift,
-  NotAQuad/Quad-G+ ports, python env.
-- both: publish sync, metadata bundle architecture, chart pmtiles pipeline,
-  worker cache staleness, pmtiles rejection poisoning, BYPASS p99, viewer
-  analytics / CF analytics gotchas, airspace layer design, proprietary
-  catalog rule, SkyVector comparison.
-- site only: worker deploy, worker INM/flight wedge, preview quirks, pin
-  inspector, map controls mocks, de-AI design, site copy voice, contact +
-  social card, contribute page, viewer first-load, protomaps label prune,
-  ATC shell, ATC origin dead, airfields-freeman mirror, aerofiles, job search.
-
 ---
 
 ## 7. Open decisions
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | Pipeline repo public or private? | **Public.** The slicer, slicerd and georef inference are the strongest engineering in the portfolio (job-search memory). Private would allow tracking `1georef_toolv10.py`, but the catalog stays out either way — a private GitHub repo is still a third party. |
+| D1 | Pipeline repo public or private? | **Public.** The slicer, slicerd and georef inference are the strongest engineering in the project. Private would allow tracking `1georef_toolv10.py`, but the catalog stays out either way — a private GitHub repo is still a third party. |
 | D2 | Purge F1 from the public history? | **Yes, in the same window as step 5**, while forks are 0 and the worktrees are being recreated anyway. |
 | D3 | Where does ATC live? | **Site repo for now** (`worker-atc` + `atc_*` + worklists 08*). Self-contained enough to become a third repo later without touching the pipeline. |
 | D4 | Workers? | **Site repo** (F9). |
-| D5 | Name | `archive.aero-pipeline` / `~/archive.aero-pipeline`. Alternatives: `archive.aero-data`, `sectionals-pipeline`. The memory dir name follows the path. |
+| D5 | Name | `archive.aero-pipeline` / `~/archive.aero-pipeline`. Alternatives: `archive.aero-data`, `sectionals-pipeline`. |
 | D6 | When | **After the redesign branches land** (F3). Steps 0–3 can start now; §4 is useful on its own even if the split waits. |
 
 **Lighter alternative, for the record:** one repo with `site/` and `pipeline/`

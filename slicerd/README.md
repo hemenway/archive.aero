@@ -1,6 +1,6 @@
 # slicerd — archive.aero slicing on the OMV NUC
 
-A Docker job server on the NUC (`ssh omv`, 192.168.1.203) that runs the era
+A Docker job server on the NUC (`ssh omv`) that runs the era
 pipeline — `slicer.py` → mosaic → patched `geotiff2pmtiles` → alignment check
 → archive to the HDD → (on command) R2 upload — driven from the Mac by
 `slicerctl` or by any LLM client through MCP.
@@ -22,8 +22,8 @@ pipeline — `slicer.py` → mosaic → patched `geotiff2pmtiles` → alignment 
 (unzips, 16-bit → 8-bit, PDF → 300 dpi TIFF, Wayback downloads). Through the
 overlay those writes succeed but land in the SSD upper layer, so rawtiffs stays
 *as found*. `slicerctl overlay` lists them. Promoting one into rawtiffs is a
-deliberate manual step (see CLAUDE.md, "rawtiffs holds sources exactly as
-found").
+deliberate manual step: rawtiffs holds sources exactly as found, and nothing
+derived is ever written into it.
 
 **Remounts.** A mounted overlay does not see files added to rawtiffs afterwards
 (tested 2026-10-02: new entries missing from listings, cached "not found"
@@ -105,6 +105,15 @@ them, and reports each job back. Upload jobs stay on the server.
 
 ## Everyday use (Mac)
 
+`slicerctl` reads `~/.config/slicerd/config.json`; environment variables win:
+
+| Key | Variable | What |
+|---|---|---|
+| `url` | `SLICERD_URL` | the server, `http://<server>:8765` |
+| `token` | `SLICERD_TOKEN` | bearer token (the server's `/secrets/token`) |
+| `share` | `SLICERD_SHARE` | SMB share holding rawtiffs, `//user@server/share`; only `slicerctl worker` mounts it |
+| | `SLICERD_SSH` | ssh host for `sync` and `deploy.sh` (default `omv`) |
+
 ```bash
 slicerctl status
 slicerctl sync                      # after changing scripts/ or the catalog
@@ -141,7 +150,7 @@ for Pages, and verifies through the CDN. The MCP `publish_era` tool only does
 the NUC half; finish with `slicerctl publish` or the equivalent git steps.
 
 Claude Code: the `archive-slicer` MCP server is registered at user scope.
-Other clients: streamable HTTP at `http://192.168.1.203:8765/mcp` with header
+Other clients: streamable HTTP at `<server url>/mcp` with header
 `Authorization: Bearer <token from ~/.config/slicerd/config.json>`.
 
 ## Deploy / change

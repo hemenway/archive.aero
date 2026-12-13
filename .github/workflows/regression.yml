@@ -7,7 +7,9 @@ permissions:
   contents: read
 jobs:
   regression:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04 in 2026-12, which Playwright 1.58 cannot
+    # install browsers on. Move this with the next Playwright upgrade.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -15,11 +17,27 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/requirements.txt
       - run: npm ci
+      - run: python3 -m pip install -r tests/requirements.txt
       - name: Test g2p dependency updates
         run: python3 -m unittest discover -s tests -p 'test_geotiff2pmtiles_dependency.py' -v
       - name: Test the catalog corner-GCP fit check
         run: python3 -m unittest discover -s tests -p 'test_dole_gcp_fit.py' -v
+      - name: Test the Pages publication boundary
+        run: python3 -m unittest discover -s tests -p 'test_pages_publication.py' -v
+      - name: Test the viewer data builders (archives, manifest, overlays, airports)
+        run: |
+          python3 -m unittest discover -s tests -p 'test_next_data.py' -v
+          python3 -m unittest discover -s tests -p 'test_next_airports.py' -v
+      - name: Test chart publishing from a reslice
+        run: python3 -m unittest discover -s tests -p 'test_publish_chart_reslice.py' -v
+      - name: Test the metadata extraction checks
+        run: python3 -m unittest discover -s tests -p 'test_jev_metadata.py' -v
       - run: npx playwright install --with-deps chromium webkit
       - run: xvfb-run --auto-servernum npm test
       - name: Browser tests against the minified deploy artifact
@@ -33,3 +51,24 @@ jobs:
             test-results/
             next/test-results/
           retention-days: 7
+
+  # The slicer and source-georeferencing suites need GDAL. They run in the GDAL
+  # image the build server is built from (slicerd/Dockerfile), on synthetic
+  # scans: no catalog, no chart sources.
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: ghcr.io/osgeo/gdal:ubuntu-full-3.12.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pillow beside the image's GDAL and numpy
+        run: |
+          rm -f /etc/apt/sources.list.d/*arrow*
+          apt-get update
+          apt-get install -y --no-install-recommends python3-pil
+      - name: Test the slicer (crop windows, 16-bit sources, GCP refusal, chart collisions)
+        run: python3 -m unittest discover -s tests -p 'test_slicer_*.py' -v
+      - name: Test source georeferencing detection
+        run: python3 -m unittest discover -s tests -p 'test_georef_status.py' -v
+      - name: Test the corner-GCP fit check against PROJ
+        run: python3 -m unittest discover -s tests -p 'test_dole_gcp_fit.py' -v

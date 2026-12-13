@@ -1,6 +1,6 @@
 # Owner-run migration, frozen v1
 
-Nothing in this runbook has been executed against production by this agent.
+Writing this runbook executed nothing against production.
 Run local steps in a checkout containing `redesign/data-contract` (after merging
 with the other redesign sections). Use an external build volume, not gitignored
 production catalogs copied into this repository. Keep old viewer URLs and old
@@ -74,8 +74,8 @@ before copying it; `--execute` asserts `ContentLength` and, for single-part
 ETags, the mirror md5 recorded in the plan. Freeze source writers from listing
 through copying. Without a local mirror, listing records must have a full
 trusted `sha256` (ETag is insufficient), or the owner must explicitly add
-`--read-remote` to stream/hash the listed objects. This agent did not use that
-option. Output plans retain full SHA256, size, min/max zoom and outward-rounded
+`--read-remote` to stream/hash the listed objects. That option was not used in
+development. Output plans retain full SHA256, size, min/max zoom and outward-rounded
 bounds.
 
 ### Without a mirror: stream from R2
@@ -330,7 +330,7 @@ The grace applies to era/chart/overlay archives, airfield pairs and pin folders.
 Freeze collection during migration and rollback incidents. Compare against the
 complete retained manifest registry and all legacy viewer/bundle references,
 produce a deletion plan, review it, and only then delete. Do not use "last seen
-request" alone as proof an object is unreferenced. The agent supplies no automatic
+request" alone as proof an object is unreferenced. There is no automatic
 destructive collector.
 
 Rollback the frontend to its recorded previous manifest/build URL. Old archives

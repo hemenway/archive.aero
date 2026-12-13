@@ -1,0 +1,5 @@
+# What the Python suites need beyond the standard library (CI installs this).
+# The GDAL suites (test_slicer_*.py, test_georef_status.py) also need GDAL >= 3.9
+# and numpy, which come from the system or a GDAL image, never from pip.
+pillow==13.0.0
+beautifulsoup4==4.15.0
