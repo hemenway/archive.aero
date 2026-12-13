@@ -338,7 +338,8 @@ class NextDataTests(unittest.TestCase):
         self.assertTrue(emit(m,self.dir/'ranked').exists())
         self.assertNotIn('l',build(self.dir,{})['eras'][0])
     def test_estimate_production_is_over_budget(self):
-        stats=estimate(ROOT/'dates.csv');self.assertEqual(stats['eras'],3761);self.assertTrue(stats['over_budget'])
+        # dates.csv grows with every release: 3,761 eras when this was written (2026-10), never fewer.
+        stats=estimate(ROOT/'dates.csv');self.assertGreaterEqual(stats['eras'],3761);self.assertTrue(stats['over_budget'])
 
 
 if __name__=='__main__':unittest.main()
