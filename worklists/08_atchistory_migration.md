@@ -1354,7 +1354,7 @@ deploy: 14 × one-hop-301→200, 2 × 410, 0 problems.
     handler with a fake bucket). Inventory holds 0 slashless directory rows,
     so parity cannot flip.
   - **546 listings re-published straight from R2** — `/Volumes/projects`
-    (SMB, 192.168.1.203) mounts EMPTY tonight (only `.DS_Store`, 341 GiB
+    (the SMB share) mounts EMPTY tonight (only `.DS_Store`, 341 GiB
     used), so `static/` could not be regenerated. Patched the R2 copies
     (hrefs only; the 1,402 rows the relative pass had already absolutized
     agree with `canonical_href` — 1,372 identical, 30 differ by `&`→`%26`),

@@ -1,10 +1,9 @@
-# Shell, boot and integration — Agent 4
+# Shell, boot and integration
 
-Branch: `redesign/shell`. Work was isolated from the renderer checkout and its
-existing edits in a managed worktree. The frozen shared contract is copied
-verbatim into `next/CONTRACT.md`; byte comparison against the provided attachment
-passes. The current viewer, deployment workflows, `site-files.json` and `CNAME`
-are untouched. No deployment was performed.
+Design notes from the `redesign/shell` branch, written before the four sections
+were merged (October 2026). The shell was built against `next/CONTRACT.md` alone,
+apart from the renderer and data plane; the Leaflet viewer, deployment workflows,
+`site-files.json` and `CNAME` were left untouched by that branch.
 
 ## Implemented
 
@@ -73,7 +72,7 @@ speculative chart requests, but still warm the basemap. The build preloads the
 hashed manifest and module graph, bundles a separate hashed Worker, generates CSP
 script hashes, and commits all outputs and sourcemaps.
 
-## Additive option for Agent 3: earlyFetches
+## Additive option for the data plane: earlyFetches
 
 ```js
 createDataPlane({ manifestUrl, earlyFetches })
@@ -195,7 +194,7 @@ The fixture renderer approximates tiles and airfields with a 2D canvas and draws
 a synthetic airspace line batch. It does not claim WebGL swap/fallback performance,
 clip-ring fidelity or mobile GPU-memory acceptance. The stub data plane implements
 C7 over a small in-memory C2 manifest and synthetic tile bytes. Its fixture fields
-and pins must be replaced by Agent 1's canonical binary/shard fixtures in the
+and pins must be replaced by the data contract's canonical binary/shard fixtures in the
 merged end-to-end suite. True production transfer sizes, real tile decode/cache
 memory, metadata status, texture pressure and interrupted WebKit playback need
 the renderer/data-plane integration pass described in `next/README.md`.

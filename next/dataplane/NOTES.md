@@ -1,8 +1,9 @@
 # Data plane — frozen v1 C1–C7
 
-Implemented on `redesign/data-plane` in an isolated worktree. Production viewer,
-server endpoints, build scripts and root dependency files are untouched. Runtime
-modules have no dependencies. Validation date: October 2, 2026 (America/Chicago).
+Design notes from the `redesign/data-plane` branch, written before the four
+sections were merged. That branch left the Leaflet viewer, server endpoints, build
+scripts and root dependency files untouched. Runtime modules have no dependencies.
+Validation date: October 2, 2026 (America/Chicago).
 
 ## Run
 
@@ -261,8 +262,8 @@ synthetic C2 archives plus C4 and C5 fixtures within next/dataplane. A shared ba
 budget covers all simultaneous responses. The PNG is deliberately a noisy 256 px,
 ~90 KB stress tile encoded by the contract fixtures' dependency-free `png()`;
 measurements are not forecasts for production WebP sizes.
-The mock uses catalogued synthetic paths, not physical PMTiles archives. Agent 1's
-canonical fixtures should replace this local catalog after merge; no canonical
+The mock uses catalogued synthetic paths, not physical PMTiles archives. The data
+contract's canonical fixtures should replace this local catalog after merge; no canonical
 fixtures were available in this isolated branch.
 
 ## Benchmark
