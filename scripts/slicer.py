@@ -1206,6 +1206,14 @@ class ChartSlicer:
         understood. Keep one member per distinct cutline (the one whose name
         best matches the location), skip the rest loudly, and point at
         scripts/split_faa_inset_containers.py, which splits such rows.
+
+        Half-sheets are not insets: a 2010-14 FAA zip holds "<Chart> NN
+        North.tif" + "... South.tif", both inside the one sectional cutline,
+        each filling its own part of it. Members are therefore grouped by
+        (cutline, half token) — the chart-artifact pass's _half_from_stem —
+        so a North/South pair stays two sheets. Grouping by cutline alone
+        (2026-09-14 to 2026-12-14) dropped one half of every such chart from
+        78 era mosaics in the 2026-10-03 reslice.
         """
         if len(found_files) <= 1:
             return found_files
@@ -1224,12 +1232,13 @@ class ChartSlicer:
                      f"GCPs describe one image - warping only {path_of(keep).name}. Split the row "
                      f"(scripts/split_faa_inset_containers.py).")
             return [keep]
-        by_cutline: Dict[str, List] = {}
+        by_cutline: Dict[Tuple[str, str], List] = {}
         for info in found_files:
             chosen = self._pick_shapefile_for_source(location, path_of(info), shp_path) if shp_path else None
-            by_cutline.setdefault(str(chosen), []).append(info)
+            half = self._half_from_stem(path_of(info).stem, location)
+            by_cutline.setdefault((str(chosen), half), []).append(info)
         kept = []
-        for cutline, members in by_cutline.items():
+        for (cutline, _half), members in by_cutline.items():
             if len(members) == 1:
                 kept.extend(members)
                 continue
