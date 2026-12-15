@@ -41,3 +41,14 @@ export async function readyExtras(page, url = view) {
   await ready(page, url);
   await expect(page.locator('body')).toHaveAttribute('data-extras-ready', 'true');
 }
+// Resize and make sure the page is laid out at that size. With isMobile on, Linux
+// WebKit (CI) lays out at the size before this one until another resize arrives:
+// innerWidth is new, the layout and its media queries are not. One more pixel of
+// height brings the layout to the size asked for.
+export async function resize(page, size) {
+  const laidOut = () => page.evaluate(() => ({ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }));
+  await page.setViewportSize(size);
+  const now = await laidOut();
+  if (now.width !== size.width || now.height !== size.height) await page.setViewportSize({ ...size, height: size.height + 1 });
+  await expect.poll(laidOut, `layout at ${size.width}x${size.height}`).toEqual(size);
+}

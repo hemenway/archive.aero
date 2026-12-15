@@ -1,4 +1,4 @@
-import { test, expect, ready, readyExtras, view } from './fixtures.mjs';
+import { test, expect, ready, readyExtras, resize, view } from './fixtures.mjs';
 test('dates, bounds, timeline keys, heat strip and scoped keyboard ownership', async ({ page }) => {
   await ready(page);
   await page.locator('#nextBtn').click(); await expect(page.locator('#timeSelect')).toHaveValue('1970-01-01');
@@ -124,7 +124,7 @@ test('search: an airport with a page opens it, a chart location fits its sheet, 
   await expect(page.locator('#chartView .cv-title')).toHaveText('Test Field International Airport');
   await page.locator('#map').focus(); await page.keyboard.press('/'); await input.fill('test dallas'); await page.keyboard.press('Enter');
   await expect(page.locator('#chartView')).toBeHidden(); await expect.poll(() => new URL(page.url()).pathname).toBe('/next/');
-  await page.setViewportSize({ width: 375, height: 700 });
+  await resize(page, { width: 375, height: 700 });
   await expect(page.locator('#searchBox')).toBeHidden(); await page.locator('#searchBtn').click(); await expect(input).toBeFocused();
   await input.fill('dallas'); await expect(page.locator('#searchResults [role=option]').first()).toBeVisible();
   await page.keyboard.press('Escape'); await expect(page.locator('#searchBox')).toBeHidden();
@@ -132,19 +132,19 @@ test('search: an airport with a page opens it, a chart location fits its sheet, 
 test('search: the header never overflows; below 928px the box opens from the rail button', async ({ page }) => {
   await readyExtras(page);
   for (const width of [641, 700, 768, 844, 892, 927, 928, 1024, 1100, 1180, 1271, 1272, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
+    await resize(page, { width, height: 800 });
     const fit = await page.evaluate(() => ({ right: Math.max(...[...document.querySelectorAll('.header-right > a')].map(a => a.getBoundingClientRect().right)), width: document.documentElement.clientWidth }));
     expect(fit.right, `header buttons at ${width}px`).toBeLessThanOrEqual(fit.width);
     await expect(page.locator(width < 928 ? '#searchBtn' : '#searchInput'), `search at ${width}px`).toBeVisible();
   }
   // A tablet: the button opens the box over the header; Tab out of the field puts the list away.
-  await page.setViewportSize({ width: 768, height: 800 }); const input = page.locator('#searchInput');
+  await resize(page, { width: 768, height: 800 }); const input = page.locator('#searchInput');
   await expect(input).toBeHidden(); await page.locator('#searchBtn').click(); await expect(input).toBeFocused();
   const box = await page.locator('#searchBox').boundingBox(); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(768);
   await input.fill('fort'); await expect(page.locator('#searchResults [role=option]').first()).toBeVisible();
   await page.locator('#locateBtn').focus(); await expect(page.locator('#searchResults')).toBeHidden(); await expect(input).toHaveAttribute('aria-expanded', 'false');
   // A phone on its side: the button is the first in the rail, clear of the timeline card under it.
-  await page.setViewportSize({ width: 700, height: 340 });
+  await resize(page, { width: 700, height: 340 });
   const button = await page.locator('#searchBtn').boundingBox(), controls = await page.locator('.controls-card').boundingBox();
   expect(button.y + button.height).toBeLessThanOrEqual(controls.y);
 });
